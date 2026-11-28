@@ -5,8 +5,8 @@
  * sunrise-sunset cards use the exact same math as Al-Falak instead of a
  * second, potentially drifting implementation.
  *
- * These are MEAN-longitude approximations (±1–5°), display only — the real
- * KP horary judgment always runs the full Moshier ephemeris server-side.
+ * These are MEAN-longitude approximations (±1–5°), display only — the
+ * Watch-RKP judgment always runs the full Moshier ephemeris server-side.
  */
 
 export const SIGN_NAMES = [
@@ -23,36 +23,6 @@ export const SIGN_NAMES = [
   'Aquarius',
   'Pisces',
 ] as const;
-
-export const NAKSHATRAS: readonly string[] = [
-  'Ashwini',
-  'Bharani',
-  'Krittika',
-  'Rohini',
-  'Mrigashira',
-  'Ardra',
-  'Punarvasu',
-  'Pushya',
-  'Ashlesha',
-  'Magha',
-  'Purva Phalguni',
-  'Uttara Phalguni',
-  'Hasta',
-  'Chitra',
-  'Swati',
-  'Vishakha',
-  'Anuradha',
-  'Jyeshtha',
-  'Mula',
-  'Purva Ashadha',
-  'Uttara Ashadha',
-  'Shravana',
-  'Dhanishtha',
-  'Shatabhisha',
-  'Purva Bhadrapada',
-  'Uttara Bhadrapada',
-  'Revati',
-];
 
 export function mod360(x: number): number {
   return ((x % 360) + 360) % 360;
@@ -104,10 +74,6 @@ export function tropicalLon(name: PlanetName, nowMs: number): number {
 
 export function displayLonSidereal(name: PlanetName, nowMs: number): number {
   return mod360(tropicalLon(name, nowMs) - LAHIRI_AYANAMSA_2025);
-}
-
-export function nakshatraName(lon: number): string {
-  return NAKSHATRAS[Math.floor((lon / 360) * 27)] ?? '—';
 }
 
 export function signName(lon: number): string {

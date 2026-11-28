@@ -86,9 +86,9 @@ export const getQuota = onCall(
       const effectivePlanExpiry = expired ? null : planExpiry;
 
       if (expired) {
-        // Self-heal the stale doc, matching askOracle's claimQuotaSlot — otherwise
+        // Self-heal the stale doc, matching claimQuotaSlot (utils/quotaSlots.ts) — otherwise
         // this correction only ever lives in this response, never persisted, and
-        // every getQuota call before the next askOracle call keeps re-deriving it
+        // every getQuota call before the next askWatchOracle call keeps re-deriving it
         // from scratch instead of the doc reflecting reality.
         db.collection('quotas')
           .doc(userId)

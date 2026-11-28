@@ -1,7 +1,9 @@
 /**
  * askWatchOracle — the Digital Watch Oracle callable.
  *
- * Sibling of askOracle. Same security pipeline, same quota, different engine:
+ * The ONLY reading callable. Digital Watch RKP is the sole astrology and
+ * judgment engine (owner decision 2026-11-29: the Astronomical RKP engine
+ * and its askOracle callable are removed). Pipeline:
  *   1. Firebase App Check  — enforced by runtime
  *   2. Firebase Auth       — request.auth UID verified by the runtime
  *   3. Input validation    — Zod, strict
@@ -9,19 +11,18 @@
  *   5. Idempotency claim   — claimRequest(), so one user action casts one
  *                            chart and spends one slot even if the app dies
  *                            mid-call and the seeker retries
- *   6. Quota check         — claimQuotaSlot(), the SAME helper askOracle uses,
- *                            so a watch reading costs exactly what an
- *                            astronomical one costs. No free side door.
+ *   6. Quota check         — claimQuotaSlot() (utils/quotaSlots.ts). No free
+ *                            side door.
  *   7. Build watch chart   — server-side; the APK still contains zero engine
  *   8. Classify question   — shared keyword matcher
  *   9. Judge               — RKP watch judgment
- *  10. Persist reading     — /readings/{id}, so watch readings appear in the
- *                            same history as astronomical ones
+ *  10. Persist reading     — /readings/{id}, alongside historical readings
+ *                            from the removed engine, which stay untouched
  *  11. Record the response — against the requestId, so a retry replays it
  *  12. Audit log           — no PII
  *
  * WHY THERE IS NO lat/lon
- *   The watch frame replaces the house cusps, and planetary positions are
+ *   The watch minute sets the house frame, and planetary positions are
  *   apparent geocentric — identical for every observer at a given instant. So
  *   this reading needs no location at all, which is what lets it run the
  *   moment the app opens with nothing asked of the querent.
@@ -68,7 +69,7 @@ const { buildWatchChart } =
 const { judgeWatchChart } =
   require('../engine/rkp/watchJudgment') as typeof import('../engine/rkp/watchJudgment');
 const { classifyQuestion } =
-  require('../engine/kp/rules/questionKeywords') as typeof import('../engine/kp/rules/questionKeywords');
+  require('../engine/rkp/question/questionKeywords') as typeof import('../engine/rkp/question/questionKeywords');
 const { composeWatchOracleResponse } =
   require('../oracle/responseComposer') as typeof import('../oracle/responseComposer');
 /* eslint-enable @typescript-eslint/no-var-requires */
@@ -152,7 +153,7 @@ export const askWatchOracle = onCall(
     ...ORACLE_FUNCTION_OPTS,
     // The judgment itself is pure computation, but the oracle voice is
     // synthesised by Anthropic (up to 25s) — so this needs the same headroom
-    // and the same secret binding as askOracle.
+    // and the ANTHROPIC_API_KEY secret binding.
     secrets: [ANTHROPIC_API_KEY],
     enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== 'true',
   },
@@ -205,7 +206,7 @@ export const askWatchOracle = onCall(
         }
       };
 
-      // Costs the same as an astronomical reading — same helper, same ledger.
+      // One reading, one quota slot — the shared quota ledger.
       let plan: Awaited<ReturnType<typeof claimQuotaSlot>>['plan'];
       let remaining: Awaited<ReturnType<typeof claimQuotaSlot>>['remaining'];
       let charge: Awaited<ReturnType<typeof claimQuotaSlot>>['charge'];
@@ -329,7 +330,7 @@ export const askWatchOracle = onCall(
             description,
             weight: 1,
           })),
-          // Kept null: ReadingDoc.remedy carries the astronomical path's shape
+          // Kept null: ReadingDoc.remedy carries the removed engine's legacy shape
           // (planet/action/avoid), which does not describe an RKP protocol. The
           // watch protocol is persisted in full under `watchOracle` instead.
           remedy: null,

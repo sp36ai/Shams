@@ -90,7 +90,7 @@ All tests pass without modification:
 | `src/screens/OracleChatScreen.tsx`             | Added askWatchOracle import, parallel calls, rendering logic |
 | `src/__tests__/watchOracleIntegration.test.ts` | New: 6 integration tests                                     |
 | `WATCH_ORACLE_INTEGRATION.md`                  | New: Technical integration documentation                     |
-| `WATCH_ORACLE_UI_GUIDE.md`                     | New: Comprehensive UI guide with diagrams                    |
+| `docs/archive/WATCH_ORACLE_UI_GUIDE.md`                     | New: Comprehensive UI guide with diagrams                    |
 
 No breaking changes. All existing functionality preserved.
 
@@ -177,7 +177,7 @@ User toggles view with showWatch state
    - Testing coverage
    - Future enhancements
 
-2. **WATCH_ORACLE_UI_GUIDE.md** (316 lines)
+2. **docs/archive/WATCH_ORACLE_UI_GUIDE.md** (316 lines)
 
    - System architecture with diagrams
    - Component hierarchy

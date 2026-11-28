@@ -59,7 +59,7 @@
  * Lunar nodes (Rahu/Ketu) are an unrelated, already-geocentric concept —
  * the Moon's own orbital nodes around Earth — and need no such conversion:
  *   Mean ascending node Ω = 125.0445479 - 1934.1362608·T (Meeus 47.7)
- *   Ketu = Ω + 180° (always opposite Rahu in KP)
+ *   Ketu = Ω + 180° (always opposite Rahu)
  *
  * References:
  *   - Meeus, *Astronomical Algorithms* 2nd ed., Ch.33–36         [MEEUS]
@@ -317,7 +317,7 @@ export function saturnPosition(jdtt: JDtt): PlanetLonLat {
 
 /**
  * Mean ascending node (Rahu) longitude in degrees.
- * Meeus eq. 47.7 — matches KP traditional Rahu to < 30'.
+ * Meeus eq. 47.7 — the traditional mean Rahu, to < 30'.
  */
 export function rahuLongitude(jdtt: JDtt): number {
   const T = (jdtt - 2451545.0) / 36525.0;

@@ -2,7 +2,7 @@
  * Moon position — Meeus Ch.47 (truncated ELP2000-82B series).
  * --------------------------------------------------------------------------
  * Accuracy: ≤ 10 arcsec in longitude, ≤ 4 arcsec in latitude for 1900–2100.
- * This is > 10× better than the 1° needed for KP nakshatra/sub-lord.
+ * Comfortably inside what whole-sign placement and the Manzil need.
  *
  * The series below uses the top terms from Meeus Table 47.A/47.B.
  * Full ELP2000 has 1300+ terms; these 60 terms give sub-arcminute accuracy.

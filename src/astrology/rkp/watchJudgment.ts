@@ -1,7 +1,7 @@
 /**
  * RKP watch judgment — the verdict layer over the watch chart.
  * --------------------------------------------------------------------------
- * Routing uses the owner's existing house matrix (`kp/rules/houseMatrix.ts`,
+ * Routing uses the owner's existing house matrix (`rkp/question/houseMatrix.ts`,
  * sourced from docs/RKP_RULES_FROM_SARFARAZ.md) rather than a parallel intent
  * table: that matrix already carries primary / favorable / denial houses per
  * question type, which is strictly richer than a flat intent→house map, and
@@ -15,7 +15,7 @@
  * and cosmic markers use the classical Arabic/Urdu names from nomenclature.ts.
  */
 
-import { HOUSE_MATRIX, type QuestionType } from '@astrology/kp/rules/houseMatrix';
+import { HOUSE_MATRIX, type QuestionType } from '@astrology/rkp/question/houseMatrix';
 import type { Planet } from '@astrology/types/chart';
 
 import { SIGN_META, gharLabel, type Direction, type HouseNumber } from './nomenclature';

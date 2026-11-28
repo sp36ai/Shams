@@ -22,7 +22,7 @@ vi.mock('firebase-functions/v2', () => ({
 
 import { buildWatchChart } from '../../engine/rkp/watchChart';
 import { judgeWatchChart, type DisplayWatchVerdict } from '../../engine/rkp/watchJudgment';
-import { classifyQuestion } from '../../engine/kp/rules/questionKeywords';
+import { classifyQuestion } from '../../engine/rkp/question/questionKeywords';
 import { toBoundaryPlanetName } from '../../utils/planetBoundaryName';
 import { composeWatchOracleResponse } from '../responseComposer';
 

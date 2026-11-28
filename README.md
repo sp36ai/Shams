@@ -16,7 +16,7 @@ Five celestial powers converge at the instant of your question — the cosmic va
 
 **Digital Watch Oracle** — the app's sole oracle mode. Answers anchored to your precise timestamp: the house frame comes from the 5-minute bracket of the exact watch-minute you ask in, not a horoscope's local horizon. No location or birth data needed — it can answer the instant you open the app.
 
-An earlier location-based **Astronomical Oracle** mode (a true-Ascendant chart via Placidus houses) was retired from the client — see "Celestial Engine" below for what remains of it in the codebase.
+An earlier location-based **Astronomical Oracle** (KP sub-lords, Placidus houses, Ruling Planets) has been removed from the codebase entirely — see "Celestial Engine" below.
 
 ## Subscription Tiers
 
@@ -95,44 +95,43 @@ The authoritative algorithm document:
 The engine code:
 
 ```
-src/astrology/
-  ├── primitives/       Ephemeris, ayanamsa, sidereal time, house cusps, sub-lords
+src/astrology/            (canonical; mirrored to functions/src/engine/ by
+  │                        functions/scripts/sync-engine.mjs)
+  ├── primitives/       Real-sky ephemeris (Lahiri sidereal planets), time
+  │   │                 scales, display-only Day/Hora clock (horaClock.ts)
   │   └── moshier/      Meeus/VSOP87 sun, moon and planet series
-  ├── kp/
-  │   └── rules/        House matrix, nakshatras, vimshottari, keywords — shared
-  │                      with the RKP engine below, not KP-exclusive
-  ├── rkp/              Digital Watch Oracle — the only judgment engine that ships
-  └── types/            Chart, question and verdict contracts
+  ├── rkp/              Digital Watch RKP — the sole judgment engine
+  │   └── question/     House matrix + question keywords (owner tables)
+  ├── manazil.ts        The 28 Al-Manāzil al-Qamar (display vocabulary)
+  └── types/            Chart and stored-verdict types
 ```
 
-### One engine, ever since the astronomical (KP) path was deleted
+### One engine: Digital Watch RKP
 
-The client ships a single oracle mode — the **Digital Watch Oracle**
-(`rkp/watchChart.ts`). Its house frame comes from the 5-minute bracket of the
-querent's local watch minute, not a horoscope's local horizon — a
-**moment-selected** house frame, of the same class as KP's 1–249 number
-method, where a querent-chosen number rather than the local horizon fixes
-the Ascendant. It is not a horizon computation and must never be described
-as one. See the header of `src/astrology/rkp/watchGrid.ts`.
+**Owner decision 2026-11-29:** Digital Watch RKP is the sole astrology and
+judgment engine of Shams al-Asrār. The Astronomical RKP system — KP
+sub-lord and sub-sub-lord calculation, Placidus cusps and KP horary, the
+four-level significator chain, the five Ruling Planets / Hora-witness
+architecture, the Kotamraju filter and the KP promise/denial engine — has
+been removed from the codebase, not merely disabled. A guard test
+(`src/__tests__/noAstronomicalRkp.test.ts`) fails if any of it returns.
 
-Because the watch frame replaces the cusps and planetary positions are
-location-invariant, a Watch reading needs nothing from the querent — no birth
-data, and no location either. It can run the moment the app opens.
+The house frame comes from the 5-minute bracket of the querent's local
+watch minute (`rkp/watchGrid.ts`) — a moment-selected frame, not a horizon
+computation, and it must never be described as one. Real sidereal planets
+(`primitives/chartBuilder.ts`) drop into that whole-sign frame
+(`rkp/watchChart.ts`) and are judged by `rkp/watchJudgment.ts`. Planetary
+positions are location-invariant, so a reading needs no birth data and no
+location; it can run the moment the app opens.
 
-An earlier **Astronomical Oracle** mode — a true-Ascendant chart built by
-`primitives/chartBuilder.ts` (RAMC, obliquity, latitude, Placidus houses,
-location required) — was retired from the ask screen's `runEngine()`
-first (it needed a location the watch frame doesn't, and running both per
-question would have double-charged the querent's quota for one question),
-then deleted outright once confirmed unreachable: the `judgeHorary()`
-judgment function and its helpers (`kp/judgment/`), the `askOracle` Cloud
-Function, and its dedicated LLM synthesis prompt are gone. `AstroVerdictCard`
-and the `AstroVerdictResult`/`SignificatorSets` types in `types/verdict.ts`
-are kept — deliberately, not an oversight — purely to render readings taken
-before the migration; nothing live produces that shape anymore. The
-`kp/rules/` tables (house matrix, nakshatras, vimshottari, question
-keywords) and the whole `primitives/` layer survive because the RKP engine
-itself depends on them — they were never KP-exclusive.
+Day Lord and Hora Lord (`primitives/horaClock.ts`) are shown on the Sky
+Clock and Home screens as **information only** — they are not Ruling
+Planets and never feed a verdict. The Sky Clock shows the Moon's
+**Manzil al-Qamar**, not a nakshatra.
+
+Readings cast by the removed engine stay in Firestore untouched and still
+open in History (verdict, narration, timing, remedy). Historical KP-era
+documents are in `docs/archive/`, marked obsolete.
 
 The engine reads a real ephemeris —
 Meeus/VSOP87 series with heliocentric→geocentric conversion, Lahiri
@@ -249,14 +248,14 @@ npm test                    # Vitest (currently minimal coverage)
 ├── firebase.json          Firebase config (emulator, deploy targets)
 ├── .firebaserc            Firebase project alias
 ├── DEPLOYMENT.md          Deployment guide
-├── DEPLOYMENT_VERIFICATION_CHECKLIST.md
+├── docs/archive/DEPLOYMENT_VERIFICATION_CHECKLIST.md
 ├── package.json
 └── tsconfig.json
 ```
 
 ## Architecture Diagrams
 
-See [ARCHITECTURE_AND_FLOWS_REPORT.md](./ARCHITECTURE_AND_FLOWS_REPORT.md) for:
+See [docs/archive/ARCHITECTURE_AND_FLOWS_REPORT.md](docs/archive/ARCHITECTURE_AND_FLOWS_REPORT.md) for:
 
 - Auth flow (sign-in → custom claims → quota sync)
 - Ask flow (question → cloud judgment → verdict narration → history)

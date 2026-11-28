@@ -314,7 +314,7 @@ Once you provide the above answers, I will create a detailed implementation plan
 
 ## Next Steps
 
-1. **Review** the security strategy document (SECURITY_STRATEGY.md)
+1. **Review** the security strategy document (archive/SECURITY_STRATEGY.md)
 2. **Answer** each decision question above
 3. **Provide feedback** on any areas that need clarification
 4. **Schedule** a technical discussion if needed

@@ -90,6 +90,6 @@ To Verify:
   gcloud functions logs read razorpayWebhook --region=asia-south1 --limit=10
 
 Documentation:
-  - See: IMMEDIATE_ACTION_ITEMS_COMPLETED.md
-  - See: COMPLETE_ARCHITECTURE_ANALYSIS.md
+  - See: docs/archive/IMMEDIATE_ACTION_ITEMS_COMPLETED.md
+  - See: docs/archive/COMPLETE_ARCHITECTURE_ANALYSIS.md
 "@ -ForegroundColor Green

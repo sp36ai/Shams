@@ -17,7 +17,7 @@
  * store imports, so sync-engine can mirror it to the server unchanged.
  */
 
-import { HOUSE_MATRIX, type QuestionType } from '@astrology/kp/rules/houseMatrix';
+import { HOUSE_MATRIX, type QuestionType } from '@astrology/rkp/question/houseMatrix';
 
 import type { Confidence, DisplayWatchVerdict, WatchState } from './watchJudgment';
 
@@ -40,7 +40,7 @@ export type RkpOutcome =
   | 'UNFAVOURABLE'
   /** The matter may materialise later. */
   | 'DELAYED'
-  /** Conflicting significators; the chart has not settled. */
+  /** Mixed indications; the chart has not settled. */
   | 'UNCERTAIN'
   /** Outcome depends on a factor outside the chart's reach. */
   | 'CONDITIONAL'

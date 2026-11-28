@@ -10,7 +10,7 @@
  * Two fields readingsStore's `Reading` expects have no equivalent on
  * WatchReading, both handled honestly rather than invented:
  *
- *   - `category` (a classical KP question domain — marriage/career/health/…):
+ *   - `category` (a Watch-RKP question domain — marriage/career/health/…):
  *     the Watch Engine doesn't classify by domain, so this is always
  *     'general'. Never guessed from the question text here — that would be
  *     exactly the kind of chart/classification logic this mapper exists to

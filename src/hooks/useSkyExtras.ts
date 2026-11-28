@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { displayLonSidereal, nakshatraName, signName, moonPhase } from '@utils/siderealPositions';
+import { getManzilaDisplay } from '@astrology/manazil';
+import { displayLonSidereal, signName, moonPhase } from '@utils/siderealPositions';
 import { computeMoonVoidOfCourse, type VoidOfCourseResult } from '@utils/voidOfCourseMoon';
 import { computeSunTimes, type SunTimes } from '@utils/sunTimes';
 
@@ -8,7 +9,8 @@ const REFRESH_MS = 60_000;
 
 export interface SkyExtras {
   moonSign: string;
-  moonNakshatra: string;
+  /** Moon's station among the 28 Al-Manāzil al-Qamar. */
+  moonManzil: string;
   moonPhaseFull: string;
   voidOfCourse: VoidOfCourseResult;
   sunTimes: SunTimes | null;
@@ -19,7 +21,7 @@ function compute(latDeg: number, lonDeg: number): SkyExtras {
   const moonLon = displayLonSidereal('Moon', now);
   return {
     moonSign: signName(moonLon),
-    moonNakshatra: nakshatraName(moonLon),
+    moonManzil: getManzilaDisplay(moonLon).name,
     moonPhaseFull: moonPhase(now),
     voidOfCourse: computeMoonVoidOfCourse(now),
     sunTimes: computeSunTimes(now, latDeg, lonDeg),
@@ -27,7 +29,7 @@ function compute(latDeg: number, lonDeg: number): SkyExtras {
 }
 
 /**
- * Home dashboard's "extra" sky readouts — Moon sign/nakshatra/phase, void-of-
+ * Home dashboard's "extra" sky readouts — Moon sign/Manzil/phase, void-of-
  * course status, and sunrise/sunset. Refreshes every 60s, only while the
  * screen is focused (mirrors useTimingStrip's cadence/battery tradeoff).
  * A compute failure degrades to the last good reading rather than crashing
@@ -40,7 +42,7 @@ export function useSkyExtras(latDeg: number, lonDeg: number): SkyExtras {
     } catch {
       return {
         moonSign: '—',
-        moonNakshatra: '—',
+        moonManzil: '—',
         moonPhaseFull: '—',
         voidOfCourse: { isVoid: false, signExitMs: Date.now() },
         sunTimes: null,

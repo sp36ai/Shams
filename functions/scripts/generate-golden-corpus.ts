@@ -33,7 +33,7 @@ import { buildWatchChart } from '../src/engine/rkp/watchChart';
 import { judgeWatchChart, type DisplayWatchVerdict } from '../src/engine/rkp/watchJudgment';
 import { diagnose } from '../src/engine/rkp/diagnosis';
 import { selectRemedyProtocol } from '../src/oracle/remedySelection';
-import { classifyQuestion } from '../src/engine/kp/rules/questionKeywords';
+import { classifyQuestion } from '../src/engine/rkp/question/questionKeywords';
 import { toBoundaryPlanetName } from '../src/utils/planetBoundaryName';
 import { localIsoFromOffset } from '../src/utils/localTime';
 

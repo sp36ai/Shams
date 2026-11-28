@@ -25,15 +25,11 @@ import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { buildChart } from '../engine/primitives/chartBuilder';
-import {
-  dayLordAtMoment,
-  horaLordAtMoment,
-  msUntilNextHora,
-} from '../engine/primitives/rulingPlanets';
+import { dayLordAtMoment, horaLordAtMoment, msUntilNextHora } from '../engine/primitives/horaClock';
 import { buildWatchChart } from '../engine/rkp/watchChart';
 import { judgeWatchChart, type DisplayWatchVerdict } from '../engine/rkp/watchJudgment';
 import { diagnose } from '../engine/rkp/diagnosis';
-import { classifyQuestion } from '../engine/kp/rules/questionKeywords';
+import { classifyQuestion } from '../engine/rkp/question/questionKeywords';
 import { selectRemedyProtocol } from '../oracle/remedySelection';
 import { toBoundaryPlanetName } from '../utils/planetBoundaryName';
 import { localIsoFromOffset } from '../utils/localTime';
@@ -85,7 +81,7 @@ function capture(): unknown {
 
   instants().forEach((utc, i) => {
     // Raw ephemeris fields the watch chart consumes (KP fields excluded on purpose).
-    const raw = buildChart(utc, 34.08, 74.8);
+    const raw = buildChart(utc);
     ephemeris.push({
       utc,
       ayanamsaValue: raw.ayanamsaValue,

@@ -1,3 +1,10 @@
+> **OBSOLETE — HISTORICAL MATERIAL (archived 2026-11-29).**
+> This document describes the Astronomical RKP / KP engine (sub-lords, Placidus
+> cusps, significators, Ruling Planets, `askOracle`), which has been **removed**
+> from Shams al-Asrār. Digital Watch RKP is the sole engine. Kept for audit
+> history only — do not implement from it. Links inside it may point to files
+> that no longer exist. See `docs/archive/README.md`.
+
 # Shams al-Asrār — Architecture & Flow Diagrams Report
 
 **Generated: April 29, 2026**

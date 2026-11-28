@@ -288,7 +288,7 @@ firebase auth:export users.json --project shams-app-4d0e7
 firebase appcheck:simulate  # For local testing
 ```
 
-See [DEPLOYMENT_VERIFICATION_CHECKLIST.md](./DEPLOYMENT_VERIFICATION_CHECKLIST.md) for full post-deployment testing.
+See [docs/archive/DEPLOYMENT_VERIFICATION_CHECKLIST.md](docs/archive/DEPLOYMENT_VERIFICATION_CHECKLIST.md) for full post-deployment testing.
 
 ## Rollback
 

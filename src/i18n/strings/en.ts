@@ -119,7 +119,6 @@ export const en: StringTable = {
     readingHistoryCta: 'Reading History',
     viewPastReadingsSubtitle: 'View your past readings',
     moonManzilTitle: 'Moon Manzil',
-    rulingPlanetsNowLabel: 'Ruling Planets Now',
     currentHoraLordLabel: 'Current Hora Lord',
     horaName: '{{planet}} Hora',
     dayIsUnder: 'is under',

@@ -17,7 +17,7 @@
  * template never surfaces for it.
  */
 
-import type { QuestionType } from '../engine/kp/rules/houseMatrix';
+import type { QuestionType } from '../engine/rkp/question/houseMatrix';
 import type { RkpDiagnosis } from '../engine/rkp/diagnosis';
 
 // `diagnosis.qType` already carries the domain — see RkpDiagnosis.qType.

@@ -8,22 +8,11 @@
  *
  * WHAT THIS IS, PRECISELY
  *   This is a moment-selected house frame, not a horizon-computed Ascendant.
- *   It is the same class of technique as KP's 1-249 number method, where the
- *   querent's chosen number — not the local horizon — fixes the Ascendant.
- *   The selector here is the watch minute rather than a spoken number.
- *
- *   It is therefore NOT interchangeable with `primitives/houseCusps.ts`, which
- *   computes the true Ascendant from RAMC, obliquity and geographic latitude.
- *   Both live in this repo and answer different questions:
- *
- *     Watch frame  → this module. Frame from the watch minute.
- *     Sky frame    → primitives/houseCusps.ts / chartBuilder.ts. Frame from
- *                    the horizon, still used to place real planets.
- *
- *   Do not describe this module's output as "the Ascendant on the horizon",
- *   and do not substitute one frame for the other. (The Astronomical/KP
- *   Oracle that once surfaced the sky frame to users has been removed; the
- *   distinction still matters because both frames remain in the engine.)
+ *   The selector is the watch minute; geographic latitude and the horizon
+ *   play no part. It is the ONLY house frame in Shams al-Asrār: the
+ *   horizon-computed (Placidus) frame of the former Astronomical RKP engine
+ *   was removed on 2026-11-29. Do not describe this module's output as
+ *   "the Ascendant on the horizon".
  *
  *   The PLANETS placed into this frame are real: true sidereal positions from
  *   the Meeus/VSOP87 ephemeris, with genuine retrograde and combustion state.

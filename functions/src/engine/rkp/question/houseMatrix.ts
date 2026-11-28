@@ -6,7 +6,8 @@
  * Source of truth: docs/RKP_RULES_FROM_SARFARAZ.md §1
  * Provided by: Astro Sarfaraz (project owner) during Phase 1 intake.
  *
- * USED BY:  Phase 3 engine — src/astrology/kp/judgment/judgeHorary.ts
+ * USED BY:  Watch-RKP judgment — rkp/watchJudgment.ts, rkp/diagnosis.ts
+ *           (moved from kp/rules/ on 2026-11-29; contents unchanged)
  *
  * EDIT POLICY:
  *   This file is a faithful transcription of the owner-provided rules.

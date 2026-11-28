@@ -9,8 +9,8 @@
  *   Sun     — authority, standing, career
  *   Moon    — body, mind, domestic/health matters
  *   Mars    — conflict, courage, disputes
- *   Mercury — documents, details, missing things (KP's classic significator
- *             for lost-and-found queries)
+ *   Mercury — documents, details, missing things (the classical natural
+ *             karaka for lost-and-found queries)
  *   Jupiter — wealth, growth, fortune
  *   Venus   — relationships, love, beauty
  *   Saturn  — delay and patience — fits a broad "will it happen" question

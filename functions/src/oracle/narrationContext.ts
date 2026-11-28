@@ -29,7 +29,7 @@
  */
 
 import type { ReadingContract } from './readingContract';
-import type { QuestionType } from '../engine/kp/rules/houseMatrix';
+import type { QuestionType } from '../engine/rkp/question/houseMatrix';
 import type { ImbalancePattern, RkpOutcome, TimingPosture } from '../engine/rkp/diagnosis';
 
 export interface NarrationContextRemedyStep {

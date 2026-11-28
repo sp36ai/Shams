@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyQuestion } from '../../engine/kp/rules/questionKeywords';
+import { classifyQuestion } from '../../engine/rkp/question/questionKeywords';
 import { isOutOfScopeQuestion } from '../questionScope';
 
 const outOfScope = (q: string): boolean => isOutOfScopeQuestion(q, classifyQuestion(q));

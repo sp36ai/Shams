@@ -1,8 +1,17 @@
 /**
- * rulingPlanets — Planetary day and hour lords for KP/RKP.
+ * horaClock — Day Lord and Hora Lord, for DISPLAY ONLY.
  * --------------------------------------------------------------------------
- * Implements the sunrise-to-sunrise rule for Day Lords and the
- * Chaldean order for Hora Lords.
+ * Implements the sunrise-to-sunrise rule for Day Lords and the Chaldean
+ * order for Hora Lords. The Sky Clock and Home screens show these as
+ * informational time readouts.
+ *
+ * OWNER DECISION 2026-11-29 — read before using this module anywhere else:
+ *   These are NOT Ruling Planets and are NOT witnesses. They must never feed
+ *   the Watch-RKP judgment (watchJudgment.ts), the diagnosis, the remedy
+ *   selection or the Oracle composer. The former KP Ruling-Planet set
+ *   (sign/star lords of Ascendant and Moon) was removed with the rest of
+ *   the Astronomical RKP system. Any GPS-based Hora extension follows its
+ *   own separately approved Watch-RKP definition.
  */
 
 import type { Planet } from '../types/chart';
@@ -124,80 +133,4 @@ export function calculateHoraLord(jdUtc: number, lon: number): Planet {
   // 4. Find starting index in Chaldean sequence and calculate current Hora Lord
   const startIdx = HORA_SEQUENCE.indexOf(dayLord);
   return HORA_SEQUENCE[(startIdx + horaNumber) % 7] as Planet;
-}
-
-export function getSignLordByLongitude(longitude: number): Planet {
-  const SIGN_LORDS: Planet[] = [
-    'Mars',
-    'Venus',
-    'Mercury',
-    'Moon',
-    'Sun',
-    'Mercury',
-    'Venus',
-    'Mars',
-    'Jupiter',
-    'Saturn',
-    'Saturn',
-    'Jupiter',
-  ];
-  return SIGN_LORDS[Math.floor((((longitude % 360) + 360) % 360) / 30)] as Planet;
-}
-
-function getNakshatraLord(longitude: number): Planet {
-  const NAK_LORDS: Planet[] = [
-    'Ketu',
-    'Venus',
-    'Sun',
-    'Moon',
-    'Mars',
-    'Rahu',
-    'Jupiter',
-    'Saturn',
-    'Mercury',
-    'Ketu',
-    'Venus',
-    'Sun',
-    'Moon',
-    'Mars',
-    'Rahu',
-    'Jupiter',
-    'Saturn',
-    'Mercury',
-    'Ketu',
-    'Venus',
-    'Sun',
-    'Moon',
-    'Mars',
-    'Rahu',
-    'Jupiter',
-    'Saturn',
-    'Mercury',
-  ];
-  return NAK_LORDS[Math.floor((((longitude % 360) + 360) % 360) / (40 / 3))] as Planet;
-}
-
-export interface RulingPlanetsInput {
-  momentUtc: Date;
-  lonDeg: number;
-  ascendantLon: number;
-  moonLon: number;
-}
-
-export function getRulingPlanets(input: RulingPlanetsInput): {
-  set: [Planet, Planet, Planet, Planet, Planet, Planet];
-} {
-  // Use the Unix-to-JD constant for epoch conversion
-  const jdUtc = input.momentUtc.getTime() / 86400000 + 2440587.5;
-  const dayLord = calculateDayLord(jdUtc, input.lonDeg);
-  const horaLord = calculateHoraLord(jdUtc, input.lonDeg);
-  const ascSignLord = getSignLordByLongitude(input.ascendantLon);
-  const ascStarLord = getNakshatraLord(input.ascendantLon);
-  const moonSignLord = getSignLordByLongitude(input.moonLon);
-  const moonStarLord = getNakshatraLord(input.moonLon);
-
-  return {
-    // RKP Sarfaraz Variant: Day, Hora, and Degree Lords are primary
-    set: [dayLord, horaLord, ascSignLord, ascStarLord, moonSignLord, moonStarLord],
-  };
 }

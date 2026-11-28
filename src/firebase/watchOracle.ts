@@ -8,7 +8,7 @@
  * copies it at build time.
  *
  * Two things this call does NOT send, both deliberate:
- *   - No lat/lon. The watch frame replaces the house cusps and planetary
+ *   - No lat/lon. The watch minute sets the house frame and planetary
  *     positions are location-invariant, so the reading needs no location. This
  *     is what lets it run the moment the app opens.
  *   - No timestamp. The server takes its own instant, so a reading cannot be

@@ -39,7 +39,7 @@ const log = createLogger('Permissions');
 
 export type LocationPermissionStatus =
   | 'granted-fine' // ACCESS_FINE_LOCATION granted (sub-meter accuracy)
-  | 'granted-coarse' // Only ACCESS_COARSE_LOCATION (~1km accuracy — too coarse for KP horary, but better than nothing)
+  | 'granted-coarse' // Only ACCESS_COARSE_LOCATION (~1km accuracy — coarse, but enough for the Sky Clock)
   | 'denied' // User dismissed the dialog this session
   | 'never-ask' // User checked "Don't ask again" — only Settings can re-enable
   | 'unavailable'; // Non-Android platform OR hardware lacks GPS

@@ -194,7 +194,6 @@ export interface StringTable {
     readingHistoryCta: string;
     viewPastReadingsSubtitle: string;
     moonManzilTitle: string;
-    rulingPlanetsNowLabel: string;
     currentHoraLordLabel: string;
     horaName: string;
     dayIsUnder: string;

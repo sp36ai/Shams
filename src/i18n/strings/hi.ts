@@ -127,7 +127,6 @@ export const hi: StringTable = {
     readingHistoryCta: 'पिछली रीडिंग',
     viewPastReadingsSubtitle: 'अपनी पिछली रीडिंग देखें',
     moonManzilTitle: 'मंज़िल-ए-क़मर',
-    rulingPlanetsNowLabel: 'वर्तमान शासक ग्रह',
     currentHoraLordLabel: 'वर्तमान होरा स्वामी',
     horaName: '{{planet}} होरा',
     dayIsUnder: 'में',

@@ -461,9 +461,9 @@ Compliance Metrics:
 
 ## Documentation Created
 
-1. **SECURITY_STRATEGY.md** - Overall security framework
+1. **archive/SECURITY_STRATEGY.md** - Overall security framework
 2. **SECURITY_DECISIONS.md** - Decision matrix (completed)
-3. **FIREBASE_SECURITY_ARCHITECTURE.md** - Firebase-specific design
+3. **archive/FIREBASE_SECURITY_ARCHITECTURE.md** - Firebase-specific design
 4. **FIREBASE_SETUP_CHECKLIST.md** - Step-by-step implementation guide
 5. **COMPLETE_SECURITY_STRATEGY_WITH_FIREBASE.md** - This document
 

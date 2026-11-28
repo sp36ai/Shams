@@ -1,7 +1,7 @@
 # Backup & Disaster Recovery — Shams al-Asrār
 
 **Status as of 2026-08-23:** No backup policy exists. This document was written to
-close that gap — see `PRODUCTION_AUDIT_2026-08-23.md` §16 for how the gap was found
+close that gap — see `docs/archive/PRODUCTION_AUDIT_2026-08-23.md` §16 for how the gap was found
 (a repo-wide search for "backup"/"RPO"/"RTO" across 20+ docs turned up nothing but one
 manual, undocumented `firebase auth:export` command in `MANUAL_ACTIONS_REQUIRED.md`).
 
