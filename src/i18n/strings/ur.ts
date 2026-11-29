@@ -127,7 +127,6 @@ export const ur: StringTable = {
     readingHistoryCta: 'سابقہ زائچے',
     viewPastReadingsSubtitle: 'اپنے سابقہ زائچے دیکھیں',
     moonManzilTitle: 'منزلِ قمر',
-    rulingPlanetsNowLabel: 'موجودہ حاکم سیارے',
     currentHoraLordLabel: 'موجودہ ہورا کا حاکم',
     horaName: '{{planet}} ہورا',
     dayIsUnder: 'کے تحت',

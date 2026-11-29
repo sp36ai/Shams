@@ -37,7 +37,7 @@ import {
 import { dignityOf, type Dignity } from '@astrology/rkp/rules';
 import { PLANET_NAME, SIGN_META, gharLabel, type HouseNumber } from '@astrology/rkp/nomenclature';
 import { PLANETS, type Planet, type SignIndex } from '@astrology/types/chart';
-import { HOUSE_MATRIX, type QuestionType } from '@astrology/kp/rules/houseMatrix';
+import { HOUSE_MATRIX, type QuestionType } from '@astrology/rkp/question/houseMatrix';
 
 /* -------------------------------------------------------------------------- */
 /*  Fixture builder                                                           */

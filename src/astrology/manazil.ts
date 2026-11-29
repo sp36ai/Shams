@@ -1,7 +1,8 @@
 // Al-Manāzil al-Qamar — The 28 Stations of the Moon
 // User-facing Arabic lunar mansion system for Shams al-Asrār.
-// Engine uses KP nakshatra boundaries internally.
-// This layer surfaces Arabic names + oracle descriptors ONLY.
+// 28 equal stations of 360/28 degrees from 0 deg sidereal (see getManzila).
+// Independent of the removed KP nakshatra system; surfaces Arabic names +
+// oracle descriptors only.
 
 export interface Manzila {
   number: number;

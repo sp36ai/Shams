@@ -100,7 +100,7 @@ export interface ReadingMessage {
  * The moment a Reading was cast for.
  *
  * Deliberately not the spec's generic {latitude, longitude, timestamp}: the
- * watch frame replaces the house cusps and planetary positions are
+ * watch minute sets the house frame and planetary positions are
  * location-invariant, so a watch reading HAS no location, and the instant is
  * the server's own — never the client's. What identifies the moment is the
  * querent's local wall-clock minute and the bracket it fell in.

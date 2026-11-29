@@ -62,6 +62,24 @@ describe('buildRows', () => {
     expect(rows.some(r => r.kind === 'archive')).toBe(true);
   });
 
+  it('still lists a reading cast by the removed Astronomical RKP engine', () => {
+    // Firestore/MMKV keep KP-era fields on old readings; they are never
+    // rewritten, and History must keep listing the reading regardless.
+    const legacy = archived({
+      id: 'r_kp',
+      verdict: 'DENIED',
+      verdictJson: {
+        verdict: 'DENIED',
+        confidence: 0.4,
+        moonSubLord: { planet: 'Saturn', occupiedHouse: 8, favHits: [], denHits: [8] },
+        rulingPlanets: { dayLord: 'Sun', horaLord: 'Moon', minuteLord: 'Mars', agreementScore: -2 },
+        cuspSubLords: [{ house: 7, subLord: 'Ketu', subLordHouse: 12 }],
+      },
+    });
+    const rows = buildRows([], [legacy], '', NOW);
+    expect(rows.some(r => r.kind === 'archive')).toBe(true);
+  });
+
   it('searches titles and questions across both kinds', () => {
     const rows = buildRows([thread()], [archived()], 'journey', NOW);
     const items = rows.filter(r => r.kind !== 'group');

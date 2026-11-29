@@ -43,7 +43,7 @@ Revisit this file before every production release.
 3. Grant `roles/secretmanager.secretAccessor` to the Functions service account
 4. Redeploy functions: `firebase deploy --only functions`
 
-**Why:** The Cloud Functions (`askOracle`, `classifyQuestion`, etc.) need this secret at runtime.
+**Why:** The Cloud Functions (`askWatchOracle`, `discussReading`, etc.) need this secret at runtime.
 
 ---
 
@@ -113,7 +113,7 @@ Required secrets for CI/CD:
 > `GOOGLE_PLAY_PRIVATE_KEY`, `RAZORPAY_WEBHOOK_SECRET`) are bound via
 > `defineSecret` in `functions/src/config.ts` and must exist in **GCP Secret
 > Manager** (steps 3 and 5 above). Setting them only as GitHub Secrets leaves
-> the deployed functions without them — `askOracle` will serve its canned
+> the deployed functions without them — `askWatchOracle` will serve its canned
 > fallback text rather than a real reading.
 
 ---
@@ -234,7 +234,7 @@ model id that was serving canned fallback text. Confirm on a real device from th
    unique prose referencing the chart.
 2. Watch the function logs while you do it:
    ```bash
-   firebase functions:log --only askOracle
+   firebase functions:log --only askWatchOracle
    ```
    `oracle synthesis HTTP error` with `status: 404` means the model id; `401` means
    the key. An App Check rejection fails the whole call before it reaches synthesis.

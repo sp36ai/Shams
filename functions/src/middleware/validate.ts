@@ -15,8 +15,8 @@ const LangSchema = z.enum(['en', 'ur', 'hi']);
 
 /**
  * seekerName / motherName are the only user-controlled free-text fields that
- * reach a Claude prompt (see askOracle.ts's buildOracleUserMessage and
- * oracle/responseComposer.ts's buildUserPrompt — both interpolate them
+ * reach a Claude prompt (see oracle/responseComposer.ts's buildUserPrompt,
+ * which interpolates them
  * directly as `SEEKER_NAME: ${value}`). This does not attempt to be a
  * "prompt injection sanitizer" — no regex reliably detects intent. It only
  * removes the characters a legitimate human name never contains but that

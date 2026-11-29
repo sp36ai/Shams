@@ -248,7 +248,7 @@ export function hoursToDeg(hours: number): number {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// Sign / nakshatra quick helpers. The positional math stays here; higher-level
+// Sign quick helpers. The positional math stays here; higher-level
 // rule tables live in the dedicated RKP rule modules.
 // ────────────────────────────────────────────────────────────────────────────
 

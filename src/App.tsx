@@ -60,7 +60,7 @@ const App: React.FC = () => {
   }, []);
 
   // 2. Initialize Firebase App Check
-  // Required to satisfy backend enforcement for Cloud Functions (e.g., askOracle).
+  // Required to satisfy backend enforcement for Cloud Functions (e.g., askWatchOracle).
   // MUST be awaited/caught here — initializeAppCheckService() previously fired
   // this without awaiting it at all, so a rejected native init became a
   // silent unhandled promise rejection: nothing logged, App Check left

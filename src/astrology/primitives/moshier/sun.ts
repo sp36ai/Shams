@@ -1,8 +1,8 @@
 /**
  * Sun geometric mean longitude — Meeus low-precision + Moshier aberration.
  * --------------------------------------------------------------------------
- * Accuracy: < 0.01° for 1900–2100 CE. Sufficient for KP ascendant and house
- * cusps; the exact sun position is only needed for combustion and hora.
+ * Accuracy: < 0.01° for 1900–2100 CE. Sufficient for whole-sign placement;
+ * the exact sun position matters most for combustion.
  *
  * For combustion checks the Sun needs 4-decimal-degree accuracy (~15 arcsec).
  * The low-precision formula here gives ~0.01° = 36 arcsec, which is within

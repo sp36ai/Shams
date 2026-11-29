@@ -9,7 +9,6 @@
  *   - IAU 2006 Precession / IAU 2000A Nutation           [IAU2006]
  *   - Swiss Ephemeris v2.10 source                       [SE210]
  *   - IERS Conventions (2010), Chapter 5                 [IERS2010]
- *   - Krishnamurti, *Krishnamurti Padhdhati*             [KP]
  */
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -90,35 +89,6 @@ export const SIGN_SPAN_DEG = 30;
 /** 12 — total number of zodiac signs */
 export const SIGN_COUNT = 12;
 
-/** 27 — total number of nakshatras */
-export const NAKSHATRA_COUNT = 27;
-
-/**
- * Span of one nakshatra in degrees = 360/27 = 13°20'00"
- * Exact: 13 + 20/60 = 13.333333... (repeating)
- */
-export const NAKSHATRA_SPAN_DEG = FULL_CIRCLE_DEG / NAKSHATRA_COUNT;
-
-/**
- * Span of one pada (quarter of a nakshatra) in degrees = NAKSHATRA_SPAN_DEG/4
- * = 3°20'00"
- */
-export const PADA_SPAN_DEG = NAKSHATRA_SPAN_DEG / 4;
-
-// ────────────────────────────────────────────────────────────────────────────
-// KP Vimshottari
-// ────────────────────────────────────────────────────────────────────────────
-
-/** Total length of one Vimshottari Mahadasha cycle in years */
-export const VIMSHOTTARI_TOTAL_YEARS = 120;
-
-/**
- * Days per year used in Vimshottari dasha length conversions.
- * Classical KP: solar year = 365.25 days (NOT 365 or 365.2422 — per Krishnamurti)
- * Source: KP
- */
-export const VIMSHOTTARI_DAYS_PER_YEAR = 365.25;
-
 // ────────────────────────────────────────────────────────────────────────────
 // Planet catalogue — indices used throughout primitives
 // ────────────────────────────────────────────────────────────────────────────
@@ -143,7 +113,7 @@ export const enum PlanetIndex {
   Pluto = 11,
 }
 
-/** Classical seven grahas used in all KP calculations */
+/** Classical seven planets */
 export const CLASSICAL_GRAHAS: readonly PlanetIndex[] = Object.freeze([
   PlanetIndex.Sun,
   PlanetIndex.Moon,
@@ -152,13 +122,6 @@ export const CLASSICAL_GRAHAS: readonly PlanetIndex[] = Object.freeze([
   PlanetIndex.Jupiter,
   PlanetIndex.Venus,
   PlanetIndex.Saturn,
-]);
-
-/** KP uses 9 grahas (7 classical + Rahu + Ketu). Outer planets optional. */
-export const KP_NAVA_GRAHAS: readonly PlanetIndex[] = Object.freeze([
-  ...CLASSICAL_GRAHAS,
-  PlanetIndex.Rahu,
-  PlanetIndex.Ketu,
 ]);
 
 /** All 12 indices available to the engine (includes outers for display) */
@@ -197,13 +160,12 @@ export const PLANET_NAMES_EN: Readonly<Record<PlanetIndex, string>> = Object.fre
 });
 
 // ────────────────────────────────────────────────────────────────────────────
-// Combustion thresholds (classical KP — Sun-proximity in degrees)
+// Combustion thresholds (classical Parashari — Sun-proximity in degrees)
 // ────────────────────────────────────────────────────────────────────────────
 
 /**
  * Planet considered combust when its ecliptic-longitude distance from the Sun
- * is LESS than the value below. Source: classical Jataka Parijata, adopted by
- * Krishnamurti without modification.
+ * is LESS than the value below. Source: classical Jataka Parijata.
  */
 export const COMBUSTION_THRESHOLD_DEG: Readonly<Partial<Record<PlanetIndex, number>>> =
   Object.freeze({
@@ -214,18 +176,6 @@ export const COMBUSTION_THRESHOLD_DEG: Readonly<Partial<Record<PlanetIndex, numb
     [PlanetIndex.Venus]: 10, // 8 if retrograde — handled in combustion.ts
     [PlanetIndex.Saturn]: 15,
   });
-
-// ────────────────────────────────────────────────────────────────────────────
-// Latitude threshold for Placidus → Porphyry fallback
-// ────────────────────────────────────────────────────────────────────────────
-
-/**
- * When |geographic latitude| exceeds this value, Placidus cusps become
- * mathematically unstable (semi-arc can approach 0 or π). Engine auto-switches
- * to Porphyry at that point.
- * Value chosen: 66.5° — just inside the polar circle.
- */
-export const PLACIDUS_LATITUDE_LIMIT_DEG = 66.5;
 
 // ────────────────────────────────────────────────────────────────────────────
 // Tolerance values (for tests and comparisons)

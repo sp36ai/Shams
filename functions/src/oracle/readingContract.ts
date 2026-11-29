@@ -24,7 +24,7 @@
 
 import { createHash } from 'crypto';
 
-import type { QuestionType } from '../engine/kp/rules/houseMatrix';
+import type { QuestionType } from '../engine/rkp/question/houseMatrix';
 import type { DisplayWatchVerdict } from '../engine/rkp/watchJudgment';
 import type { RkpDiagnosis } from '../engine/rkp/diagnosis';
 import { ENGINE_VERSION } from '../engine/primitives/chartBuilder';

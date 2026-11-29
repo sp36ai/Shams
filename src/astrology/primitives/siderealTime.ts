@@ -2,23 +2,22 @@
  * Sidereal time — GMST and LMST calculation.
  * --------------------------------------------------------------------------
  * Greenwich Mean Sidereal Time (GMST) is the hour angle of the vernal
- * equinox at the Greenwich meridian. It is needed to:
- *   (a) convert RA/Dec (equatorial) to ecliptic longitude, and
- *   (b) compute the Midheaven (MC) and Ascendant for house cusps.
+ * equinox at the Greenwich meridian.
+ *
+ * Status (2026-11-29): retained as a general astronomy primitive. Its only
+ * former consumer, the Placidus house-cusp computation of the removed
+ * Astronomical RKP engine, is gone; the Watch-RKP frame does not use it.
  *
  * Key points:
  *   - GMST is computed from JD(UT) — NOT JDE(TT). Mixing is a classic bug.
  *   - The IAU 1982 formula (Meeus Ch.12) is used for GMST in degrees.
  *   - Local Mean Sidereal Time (LMST) = GMST + observer_longitude.
- *   - Results are normalized to [0°, 360°) = [0h, 24h) for compatibility
- *     with the house cusp code that expects RAMC in degrees.
+ *   - Results are normalized to [0°, 360°) = [0h, 24h).
  *
  * Note on GAST:
  *   Greenwich APPARENT Sidereal Time (GAST) = GMST + equation of the
- *   equinoxes (nutation correction). For KP horary purposes the difference
- *   is < 1.2 arcsec (< 0.08s in time), negligible for chart accuracy.
- *   We use GMST throughout. The house cusp module can upgrade to GAST when
- *   the nutation module ships.
+ *   equinoxes (nutation correction). The difference is < 1.2 arcsec
+ *   (< 0.08s in time). We use GMST throughout.
  *
  * References:
  *   - Meeus, *Astronomical Algorithms* 2nd ed., Ch. 12          [MEEUS]
@@ -89,20 +88,4 @@ export function gmstHours(jdut: JDut): number {
  */
 export function lmstHours(jdut: JDut, lonDeg: number): number {
   return lmstDegrees(jdut, lonDeg) / 15;
-}
-
-/**
- * Right Ascension of the Medium Coeli (RAMC) — the degree of the ecliptic
- * that culminates (crosses the meridian), in degrees [0°, 360°).
- *
- * For the purposes of house system calculation, RAMC = LMST in degrees.
- * This is the standard definition: the hour angle of the equinox at the
- * local meridian equals the local sidereal time.
- *
- * @param jdut    Julian Day (UT)
- * @param lonDeg  Observer geographic longitude (East positive, degrees)
- * @returns       RAMC in degrees [0°, 360°)
- */
-export function ramc(jdut: JDut, lonDeg: number): number {
-  return lmstDegrees(jdut, lonDeg);
 }

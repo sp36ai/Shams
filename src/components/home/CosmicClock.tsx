@@ -10,7 +10,8 @@
  *
  * Clock hands (hour / minute / second) sit above planets.
  * All planetary positions are mean-longitude approximations only — NOT
- * used for horary judgment. The Oracle engine uses the full KP engine.
+ * used for judgment. Readings are judged server-side by the Watch-RKP
+ * engine from real ephemeris positions.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';

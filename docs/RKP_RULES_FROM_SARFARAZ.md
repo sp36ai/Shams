@@ -1,6 +1,16 @@
 # RKP Rules - Source of Truth from Astro Sarfaraz
 
-> Status: aligned to the current runtime engine
+> **Status (2026-11-29): PARTLY OBSOLETE.** The Astronomical RKP / KP engine
+> was removed from the code. Only **§2 House Matrix** (with its two owner
+> decisions: one planet ruling both querent and matter; lending and returning)
+> still describes live behaviour — it is the source of
+> `src/astrology/rkp/question/houseMatrix.ts` and
+> `src/astrology/rkp/question/questionKeywords.ts`. **§1, §3, §4, §5, §6 and
+> §7 describe the removed Moon-sub-lord / Ruling-Planet engine and are
+> historical only** — do not implement from them. This file is superseded by
+> the owner's Shams RKP Engine Rulebook v0.1 once that is committed.
+>
+> Previous status: aligned to the runtime engine of its time
 > Origin: Astro Sarfaraz's rule intake plus Phase 2 Forensic Audit updates (Promise + 5 RP)
 > Owner: Astro Sarfaraz
 
@@ -54,7 +64,7 @@ App-retained extension categories that are not part of the owner's exact pasted 
 | spiritual     | 5, 9, 12         | 6, 8          | 9       | 5, 12     |
 | general       | 1, 11            | 8, 12         | 1       | 11        |
 
-Code: `src/astrology/kp/rules/houseMatrix.ts`
+Code: `src/astrology/rkp/question/houseMatrix.ts` (moved from `kp/rules/` on 2026-11-29)
 
 ### One planet ruling both the querent and the matter
 
@@ -74,7 +84,7 @@ house table was added.
 - **Money** is judged as `finance` (primary 2nd Ghar). Money words are matched first, so "the
   money I lent" is finance, not lostitem.
 
-Keywords: `src/astrology/kp/rules/questionKeywords.ts` (lostitem: lend, lent, borrow, borrowed,
+Keywords: `src/astrology/rkp/question/questionKeywords.ts` (lostitem: lend, lent, borrow, borrowed,
 give back, gave back, give me back, give my, return my, returned my, واپس دے / واپس کرے / واپس کریں,
 वापस देगा / देगी / करेगा / करेगी; finance adds owe, owes, owed, repay, repaid, and credit —
 ادھار / उधार / udhaar — but not "udhar", which also means "there").

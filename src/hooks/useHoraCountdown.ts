@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { msUntilNextHora } from '@astrology/primitives/rulingPlanets';
+import { msUntilNextHora } from '@astrology/primitives/horaClock';
 
 function format(ms: number): string {
   const totalSeconds = Math.max(0, Math.round(ms / 1000));

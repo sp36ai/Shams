@@ -15,15 +15,14 @@
  * genuine sidereal longitudes, retrograde motion and combustion. Only the
  * HOUSE FRAME is watch-derived (see the header of watchGrid.ts).
  *
- * LOCATION IS OPTIONAL, AND THAT IS EXACT — NOT AN APPROXIMATION
- *   `buildChart` takes lat/lon, but they feed only the house-cusp computation.
+ * NO LOCATION — AND THAT IS EXACT, NOT AN APPROXIMATION
  *   Planetary positions derive from `jdtt` alone: they are apparent geocentric
  *   longitudes, identical for every observer on Earth at a given instant to
- *   well within this ephemeris's arc-minute accuracy. Since the watch frame
- *   replaces the cusps entirely, this mode needs no location at all — which is
- *   what lets a reading run the instant the app opens, with nothing asked of
- *   the querent. The default coordinates below are inert: they are consumed
- *   only by cusps we discard.
+ *   well within this ephemeris's arc-minute accuracy. The house frame comes
+ *   from the watch minute, so no location is needed at all — which is what
+ *   lets a reading run the instant the app opens, with nothing asked of the
+ *   querent. (Horizon-computed cusps belonged to the removed Astronomical
+ *   RKP engine and no longer exist in this codebase.)
  */
 
 import { buildChart } from '../primitives/chartBuilder';
@@ -40,9 +39,6 @@ import {
 } from './nomenclature';
 import { dignityOf, housesAspectedBy, type Dignity } from './rules';
 import { signOfHouse, watchWindowFromIso, type WatchWindow } from './watchGrid';
-
-/** Coordinates used only to satisfy the cusp computation we then discard. */
-const INERT_LOCATION = Object.freeze({ lat: 0, lon: 0 });
 
 export interface WatchPlanet {
   readonly planet: Planet;
@@ -95,20 +91,13 @@ export interface WatchChart {
  * @param iso8601  Moment of asking, ISO 8601. MUST carry the querent's local
  *                 offset (e.g. `2026-08-08T11:13:00+05:30`) — the watch minute
  *                 is read from the literal minute field. See watchGrid.ts.
- * @param location Optional. Does not affect the result; accepted so callers
- *                 that already hold a location can pass it through without a
- *                 special case.
  */
-export function buildWatchChart(
-  iso8601: string,
-  location: { readonly lat: number; readonly lon: number } = INERT_LOCATION,
-): WatchChart {
+export function buildWatchChart(iso8601: string): WatchChart {
   const window = watchWindowFromIso(iso8601);
   const lagnaSign = window.lagnaSign;
 
-  // Real ephemeris. Only `.planets` is consumed — the horizon-derived cusps
-  // are discarded and replaced here by the watch frame.
-  const { planets: realPlanets } = buildChart(iso8601, location.lat, location.lon);
+  // Real ephemeris — the nine planets' sidereal positions at this instant.
+  const { planets: realPlanets } = buildChart(iso8601);
 
   // Place each planet into the Ghar whose sign it really occupies.
   const placed = {} as Record<Planet, WatchPlanet>;

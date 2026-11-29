@@ -2,9 +2,8 @@
  * planetBoundaryName — shadow-node renaming at the server boundary.
  * --------------------------------------------------------------------------
  * Internally the engine computes with 'Rahu'/'Ketu' as the Planet identifiers
- * — the universal astronomical/KP convention, matched against the Meeus
- * ephemeris equations, the Vimshottari dasha sequence and every rule table in
- * `engine/rkp` and `engine/kp`. Nothing about that changes here; see
+ * — the universal astronomical convention, matched against the Meeus
+ * ephemeris equations and every rule table in `engine/rkp`. Nothing about that changes here; see
  * `engine/rkp/nomenclature.ts` for why cosmic markers are kept separate from
  * computation.
  *

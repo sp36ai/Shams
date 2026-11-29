@@ -19,7 +19,7 @@
 import { buildWatchChart } from '../../src/engine/rkp/watchChart';
 import { judgeWatchChart, type DisplayWatchVerdict } from '../../src/engine/rkp/watchJudgment';
 import { diagnose } from '../../src/engine/rkp/diagnosis';
-import { classifyQuestion } from '../../src/engine/kp/rules/questionKeywords';
+import { classifyQuestion } from '../../src/engine/rkp/question/questionKeywords';
 import { selectRemedyProtocol } from '../../src/oracle/remedySelection';
 import { toBoundaryPlanetName } from '../../src/utils/planetBoundaryName';
 import { buildReadingContract, type ReadingContract } from '../../src/oracle/readingContract';

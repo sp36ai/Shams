@@ -3,7 +3,9 @@
  *
  * Layout:
  *   1. Header with back button
- *   2. TimingBar — hora, day, moon sign, nakshatra, LST, moon phase
+ *   2. TimingBar — hora, day, moon sign, Manzil, LST, moon phase
+ *      (Hora and Day Lord are display-only time readouts — never Ruling
+ *      Planets, never an input to the Watch-RKP verdict.)
  *      Refreshes every 60 s; timer runs only while screen is focused.
  *   3. CollapsibleCosmicClock — collapsed by default.
  *      CosmicClock's setInterval runs only when focused AND expanded.
@@ -23,16 +25,16 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useColors, useTheme } from '@theme/ThemeProvider';
 import { useTypography } from '@theme/useTypography';
 import { useSettingsStore } from '@stores/settingsStore';
-import { dayLordAtMoment, horaLordAtMoment } from '@astrology/primitives/rulingPlanets';
+import { dayLordAtMoment, horaLordAtMoment } from '@astrology/primitives/horaClock';
 import { buildChart } from '@astrology/primitives/chartBuilder';
 import { dignityOf, type Dignity } from '@astrology/rkp/rules';
 import StarfieldBackground from '@components/StarfieldBackground';
 import CosmicClock from '@components/home/CosmicClock';
 import type { AppNavigation } from '@navigation/types';
+import { getManzilaDisplay } from '@astrology/manazil';
 import {
   SIGN_NAMES,
   displayLonSidereal,
-  nakshatraName,
   moonPhase,
   localSiderealTime,
   PLANET_GLYPHS,
@@ -47,7 +49,8 @@ interface TimingState {
   horaLord: string;
   dayLord: string;
   moonSign: string;
-  moonNakshatra: string;
+  /** Moon's station among the 28 Al-Manāzil al-Qamar (replaces the Sanskrit nakshatra label). */
+  moonManzil: string;
   moonPhaseFull: string;
   lst: string;
   timeLabel: string;
@@ -61,7 +64,7 @@ function computeTiming(lonDeg: number): TimingState {
     horaLord: horaLordAtMoment(now, lonDeg),
     dayLord: dayLordAtMoment(now, lonDeg),
     moonSign: SIGN_NAMES[signIdx] ?? '—',
-    moonNakshatra: nakshatraName(moonLon),
+    moonManzil: getManzilaDisplay(moonLon).name,
     moonPhaseFull: moonPhase(now),
     lst: localSiderealTime(now, lonDeg),
     timeLabel: new Date().toLocaleTimeString([], {
@@ -139,7 +142,7 @@ interface PlanetRow {
   dignity: Dignity;
 }
 
-// Uses the same Moshier-ephemeris chart engine that powers real horary
+// Uses the same Moshier-ephemeris chart engine that powers the Watch-RKP
 // judgment (buildChart), rather than a linear mean-longitude approximation.
 // A mean-longitude model is a straight line in time — its derivative is a
 // constant, so it can *never* show real retrograde motion (Mercury, Venus,
@@ -147,8 +150,8 @@ interface PlanetRow {
 // every year). buildChart's isRetrograde/isCombust come from a true ±12h
 // finite-difference speed check against the actual ephemeris position, with
 // per-planet combustion orbs — the same numbers the oracle's verdict uses.
-function computePlanetRows(nowMs: number, latDeg: number, lonDeg: number): PlanetRow[] {
-  const chart = buildChart(new Date(nowMs).toISOString(), latDeg, lonDeg);
+function computePlanetRows(nowMs: number): PlanetRow[] {
+  const chart = buildChart(new Date(nowMs).toISOString());
   return TABLE_PLANET_ORDER.map(name => {
     const p = chart.planets[name];
     const sign = SIGN_NAMES[p.sign - 1] ?? '—';
@@ -185,14 +188,11 @@ const SkyClockScreen: React.FC = () => {
     (s: ReturnType<typeof useSettingsStore.getState>) => s.lastLocation,
   );
   const lonDeg = lastLocation?.lon ?? 74.3587;
-  const latDeg = lastLocation?.lat ?? 31.634;
 
   const [timing, setTiming] = useState<TimingState>(() => computeTiming(lonDeg));
   const [focused, setFocused] = useState(false);
   const [clockExpanded, setClockExpanded] = useState(true);
-  const [planetRows, setPlanetRows] = useState<PlanetRow[]>(() =>
-    computePlanetRows(Date.now(), latDeg, lonDeg),
-  );
+  const [planetRows, setPlanetRows] = useState<PlanetRow[]>(() => computePlanetRows(Date.now()));
 
   // Refresh timing + planet rows every second — a "sky clock" should always
   // read as live, not as a snapshot that goes stale for up to a minute.
@@ -203,16 +203,16 @@ const SkyClockScreen: React.FC = () => {
     useCallback(() => {
       setFocused(true);
       setTiming(computeTiming(lonDeg));
-      setPlanetRows(computePlanetRows(Date.now(), latDeg, lonDeg));
+      setPlanetRows(computePlanetRows(Date.now()));
       const id = setInterval(() => {
         setTiming(computeTiming(lonDeg));
-        setPlanetRows(computePlanetRows(Date.now(), latDeg, lonDeg));
+        setPlanetRows(computePlanetRows(Date.now()));
       }, 1_000);
       return () => {
         setFocused(false);
         clearInterval(id);
       };
-    }, [lonDeg, latDeg]),
+    }, [lonDeg]),
   );
 
   const clockRunning = focused && clockExpanded;
@@ -311,8 +311,8 @@ const SkyClockScreen: React.FC = () => {
           />
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
           <TimingPill
-            label="Nakshatra"
-            value={timing.moonNakshatra}
+            label="Manzil"
+            value={timing.moonManzil}
             colors={colors}
             typography={typography}
           />
@@ -519,8 +519,8 @@ const SkyClockScreen: React.FC = () => {
 
         {/* Disclaimer */}
         <Text style={[typography('caption'), styles.disclaimer, { color: colors.textFaint }]}>
-          Sidereal positions are mean-longitude approximations (±1–5°) for display only. Horary
-          judgment uses the full KP engine on the server.
+          The Moon sign and Manzil above use a mean-longitude approximation (±1–5°) for display
+          only. Readings are judged on the server from the real planetary positions.
         </Text>
       </ScrollView>
       <BrandFooter />

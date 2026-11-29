@@ -13,7 +13,7 @@ import { describe, it, expect } from 'vitest';
 import { buildWatchChart } from '../../engine/rkp/watchChart';
 import { judgeWatchChart, type DisplayWatchVerdict } from '../../engine/rkp/watchJudgment';
 import { diagnose } from '../../engine/rkp/diagnosis';
-import { classifyQuestion } from '../../engine/kp/rules/questionKeywords';
+import { classifyQuestion } from '../../engine/rkp/question/questionKeywords';
 import { selectRemedyProtocol } from '../remedySelection';
 import { toBoundaryPlanetName } from '../../utils/planetBoundaryName';
 import {

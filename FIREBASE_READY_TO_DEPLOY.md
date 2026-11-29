@@ -71,11 +71,11 @@ All guides created to help you deploy and use the system:
 
 | Document                                    | Purpose                    | Pages |
 | ------------------------------------------- | -------------------------- | ----- |
-| SECURITY_STRATEGY.md                        | Overall security framework | 50+   |
-| FIREBASE_SECURITY_ARCHITECTURE.md           | Firebase-specific design   | 45+   |
+| docs/archive/SECURITY_STRATEGY.md                        | Overall security framework | 50+   |
+| docs/archive/FIREBASE_SECURITY_ARCHITECTURE.md           | Firebase-specific design   | 45+   |
 | COMPLETE_SECURITY_STRATEGY_WITH_FIREBASE.md | Integrated plan            | 40+   |
 | FIREBASE_SETUP_CHECKLIST.md                 | Step-by-step guide         | 35+   |
-| FIREBASE_IMPLEMENTATION_STATUS.md           | What was created           | 30+   |
+| docs/archive/FIREBASE_IMPLEMENTATION_STATUS.md           | What was created           | 30+   |
 | FIREBASE_DEPLOYMENT_QUICK_REFERENCE.md      | Fast deploy guide          | 25+   |
 
 ---

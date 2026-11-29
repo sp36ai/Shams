@@ -25,7 +25,7 @@
  * will…", "Is it…") passes, whoever it names.
  */
 
-import type { QuestionType } from '../engine/kp/rules/houseMatrix';
+import type { QuestionType } from '../engine/rkp/question/houseMatrix';
 
 /** Any letter in a non-Latin script this app supports. */
 const NON_LATIN_SCRIPT = /[\p{Script=Arabic}\p{Script=Devanagari}]/u;
