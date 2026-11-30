@@ -34,13 +34,13 @@ import type { AppNavigation } from '@navigation/types';
 import { getManzilaDisplay } from '@astrology/manazil';
 import {
   SIGN_NAMES,
-  displayLonSidereal,
   moonPhase,
   localSiderealTime,
   PLANET_GLYPHS,
   TABLE_PLANET_ORDER,
   type PlanetName,
 } from '@utils/siderealPositions';
+import { exactMoonSiderealLon } from '@utils/exactMoon';
 import BrandFooter from '@components/ui/BrandFooter';
 
 // ── Timing state ──────────────────────────────────────────────────────────────
@@ -58,7 +58,8 @@ interface TimingState {
 
 function computeTiming(lonDeg: number): TimingState {
   const now = Date.now();
-  const moonLon = displayLonSidereal('Moon', now);
+  // The same Moon the planet table below reads from buildChart().
+  const moonLon = exactMoonSiderealLon(now);
   const signIdx = Math.floor(moonLon / 30);
   return {
     horaLord: horaLordAtMoment(now, lonDeg),

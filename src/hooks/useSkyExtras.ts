@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { getManzilaDisplay } from '@astrology/manazil';
-import { displayLonSidereal, signName, moonPhase } from '@utils/siderealPositions';
+import { signName, moonPhase } from '@utils/siderealPositions';
+import { exactMoonSiderealLon } from '@utils/exactMoon';
 import { computeMoonVoidOfCourse, type VoidOfCourseResult } from '@utils/voidOfCourseMoon';
 import { computeSunTimes, type SunTimes } from '@utils/sunTimes';
 
@@ -18,7 +19,7 @@ export interface SkyExtras {
 
 function compute(latDeg: number, lonDeg: number): SkyExtras {
   const now = Date.now();
-  const moonLon = displayLonSidereal('Moon', now);
+  const moonLon = exactMoonSiderealLon(now);
   return {
     moonSign: signName(moonLon),
     moonManzil: getManzilaDisplay(moonLon).name,

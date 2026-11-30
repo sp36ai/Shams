@@ -40,7 +40,8 @@ import { useTimingStrip } from '@hooks/useTimingStrip';
 import { useSkyExtras } from '@hooks/useSkyExtras';
 import { useHoraCountdown } from '@hooks/useHoraCountdown';
 import { storage, KEYS } from '@storage/mmkv';
-import { displayLonSidereal, PLANET_GLYPHS } from '@utils/siderealPositions';
+import { PLANET_GLYPHS } from '@utils/siderealPositions';
+import { exactMoonSiderealLon } from '@utils/exactMoon';
 import StarfieldBackground from '@components/StarfieldBackground';
 import TabIcon from '@components/TabIcon';
 import HoraBadge from '@components/home/HoraBadge';
@@ -253,7 +254,7 @@ const OracleScreen: React.FC = () => {
   const dhikr = PLANET_DHIKR[dayLord];
   const islamicNote = todaysIslamicNote(new Date());
 
-  const manzil = getManzilaDisplay(displayLonSidereal('Moon', Date.now()));
+  const manzil = getManzilaDisplay(exactMoonSiderealLon(Date.now()));
 
   const tierLabel =
     plan === 'mureed'
