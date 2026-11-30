@@ -193,3 +193,28 @@ describe('credentials', () => {
     expect(apiKeyFor({ ...base, key: 'openai:a', provider: 'openai', model: 'a' }, {})).toBeNull();
   });
 });
+
+describe('model-id validation', () => {
+  const route = (model: string) => ({
+    models: { [`anthropic:${model}`]: { provider: 'anthropic', model } },
+    tasks: { reading_narration: { primary: `anthropic:${model}` } },
+  });
+
+  it('rejects a retired Anthropic id from configuration', () => {
+    expect(errorsOf(route('claude-opus-4-1-20250805')).join(' ')).toContain('retired');
+  });
+
+  it('rejects an Anthropic id that is not on the allowlist', () => {
+    expect(errorsOf(route('claude-opus-4-7')).join(' ')).toContain('allowlist');
+  });
+
+  it('accepts an allowlisted Anthropic id', () => {
+    expect(errorsOf(route('claude-sonnet-5'))).toEqual([]);
+  });
+
+  it('falls back to the baseline when a configured id is retired', () => {
+    expect(loadAiConfig({ [AI_CONFIG_ENV]: JSON.stringify(route('claude-3-opus-20240229')) })).toBe(
+      DEFAULT_AI_CONFIG,
+    );
+  });
+});

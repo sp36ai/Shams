@@ -27,6 +27,7 @@ import { z } from 'zod';
 import { logger } from '../utils/logger';
 import { BASELINE_MODEL_KEY, BUILTIN_MODELS } from './registry';
 import { SELF_HOSTED_KEY_PREFIX } from './credentials';
+import { ACTIVE_ANTHROPIC_MODEL_IDS, RETIRED_ANTHROPIC_MODEL_IDS } from './modelIds';
 import type { AiTask, ModelSpec } from './types';
 
 export const AI_CONFIG_ENV = 'SHAMS_AI_CONFIG';
@@ -118,6 +119,12 @@ const ModelSchema = z
   .strict()
   .refine(m => m.provider !== 'openai_compatible' || m.baseUrl !== undefined, {
     message: 'openai_compatible models need a baseUrl',
+  })
+  .refine(m => m.provider !== 'anthropic' || !RETIRED_ANTHROPIC_MODEL_IDS.has(m.model), {
+    message: 'retired Anthropic model id (it would 404 and silently drop narration)',
+  })
+  .refine(m => m.provider !== 'anthropic' || ACTIVE_ANTHROPIC_MODEL_IDS.has(m.model), {
+    message: 'Anthropic model id not on the allowlist in ai/modelIds.ts',
   });
 
 const RouteSchema = z

@@ -68,7 +68,7 @@ Set `SHAMS_AI_CONFIG` (JSON) in `functions/.env.<project>`; it is read at runtim
 }
 ```
 
-Rules enforced at load: model keys are `provider:model`; every referenced model exists; at most 3 fallbacks and 3 shadows; a shadow may not also be the primary or a fallback; self-hosted URLs must be `https`; self-hosted key variables must start with `SHAMS_AI_`; `onFailure: "deterministic"` is allowed only for `reading_narration`.
+Rules enforced at load: Anthropic model ids must be on the allowlist in `ai/modelIds.ts` and not retired (the same list `src/__tests__/modelIds.test.ts` applies to ids written in code); model keys are `provider:model`; every referenced model exists; at most 3 fallbacks and 3 shadows; a shadow may not also be the primary or a fallback; self-hosted URLs must be `https`; self-hosted key variables must start with `SHAMS_AI_`; `onFailure: "deterministic"` is allowed only for `reading_narration`.
 
 `pricing` is optional. Without it the cost is logged as `null`, never guessed. Fill it from the provider's current price list.
 
@@ -103,16 +103,28 @@ Logs carry metrics and validation codes only, never reply text, to keep to the P
 
 ## Monitoring
 
-Cloud Logging, `jsonPayload.message="ai call"`, fields: `task`, `role` (primary/fallback/shadow), `modelKey`, `provider`, `outcome` (ok, http, timeout, network, malformed, contract, not_configured, abandoned), `status`, `latencyMs`, `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `estimatedCostUsd`, `readingId`.
+Cloud Logging, `jsonPayload.message="ai call"`, fields: `task`, `role` (primary/fallback/shadow), `modelKey`, `provider`, `outcome` (ok, http, timeout, network, malformed, contract, not_configured, abandoned), `status`, `latencyMs`, `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `usageReported`, `estimatedCostUsd`, `readingId`.
+
+Accounting rules:
+- Tokens are normalised across providers: `inputTokens` excludes cache reads and writes.
+- A call cut off by a timeout, a dropped connection or shadow abandonment has `usageReported: false` and `estimatedCostUsd: null`. The provider may still bill for work done before the cut-off, so the cost is unknown, not zero. An HTTP error costs 0.
+- A reply that fails the response contract still reports the tokens it spent.
+- The seeker's discussion charge (`tokensUsed`) is computed exactly as before: input + output + cache-write + cache-read tokens of each served draft. Failed fallback attempts and shadows are never charged (`ai/__tests__/discussionAccounting.test.ts`).
 
 The existing stage messages (`watch oracle narration HTTP error`, `… missing required fields`, `… failed`, `oracle discussion HTTP error`, …) are still logged with the same wording. For a model other than the baseline they also carry `modelKey` and `role`.
 
-Note: `src/__tests__/modelIds.test.ts` guards model ids written in code. Ids that come from configuration are not covered by it. A retired id there shows up as `outcome: "http"`, `status: 404` in the `ai call` logs.
+Model ids: Anthropic ids are checked against the allowlist both in code (`modelIds.test.ts`) and in configuration (routing.ts). OpenAI, Gemini and self-hosted ids cannot be checked offline. A bad one shows up as `outcome: "http"`, `status: 404` in the `ai call` logs, so shadow a new model before routing seekers to it.
 
 ## Verification status
 
-Verified locally: typecheck, lint, the full functions suite (797 passed, 2 skipped, including the 768-case Watch-RKP regression freeze, verdict invariance, and the unmodified request-shape tests), and the 54 new orchestration tests (failures, malformed replies, timeouts, fallback, budget, shadows, config validation, boundaries).
+Verified locally on this branch:
+- Typecheck, lint (zero warnings), the build, the engine-mirror check and the app typecheck all pass.
+- Full functions suite: 812 passed, 2 skipped. This includes the 768-case Watch-RKP regression freeze (fixture file unchanged), verdict invariance, and the unmodified request-shape and rewrite tests.
+- 72 orchestration tests covering failures, malformed replies, timeouts and budgets, fallbacks, shadow isolation, accounting, model-id validation, config validation and boundaries.
+- Anthropic baseline: the real composers were run on the base commit (#211, `0024fa2`) and on this branch with the same 3 readings and 3 discussions. All 6 captured requests (URL, method, headers, body, abort signal) were byte-identical.
 
 Not verified:
 - The OpenAI, Gemini and self-hosted adapters have only been run against mocked responses that match their documented formats, never against the live APIs. Run a shadow on a small sample rate before trusting one.
 - Nothing has run on the deployed functions. CI is blocked by the GitHub billing lock.
+- A shadow sends the same brief to a second provider: the question, the seeker's name if given, and the reading. Doing that with real seekers is a privacy decision; check it against the privacy policy first.
+- Shadow requests still running when a function instance is frozen after it responds may never log.

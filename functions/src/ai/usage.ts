@@ -21,6 +21,14 @@ export interface AiCallRecord {
   readonly status?: number;
   readonly latencyMs: number;
   readonly usage: TokenUsage;
+  /**
+   * False when the provider never reported usage — a timeout, a dropped
+   * connection or an abandoned shadow. Token fields are then 0 and
+   * estimatedCostUsd is null: the provider may still have billed for work
+   * done before the cut-off.
+   */
+  readonly usageReported: boolean;
+  /** Null when the model has no pricing, or when usage was never reported. */
   readonly estimatedCostUsd: number | null;
   readonly stopReason?: string | null;
 }
@@ -41,6 +49,7 @@ export const logUsage: UsageSink = (record, context) => {
     outputTokens: record.usage.outputTokens,
     cacheReadTokens: record.usage.cacheReadTokens,
     cacheWriteTokens: record.usage.cacheWriteTokens,
+    usageReported: record.usageReported,
     estimatedCostUsd: record.estimatedCostUsd,
     ...(record.stopReason !== undefined ? { stopReason: record.stopReason } : {}),
   });

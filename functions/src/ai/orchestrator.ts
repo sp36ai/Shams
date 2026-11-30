@@ -143,6 +143,8 @@ interface AttemptOutcome<T> {
   readonly value: T | null;
   readonly failure: AttemptFailure | null;
   readonly usage: TokenUsage;
+  /** False when the provider never reported usage (the call was cut off). */
+  readonly usageReported: boolean;
   readonly latencyMs: number;
   readonly estimatedCostUsd: number | null;
 }
@@ -160,10 +162,17 @@ async function attempt<T>(
   const spec = deps.config.models[modelKey];
   const fail = (
     f: Omit<AttemptFailure, 'modelKey' | 'provider' | 'role'>,
-    usage: TokenUsage = ZERO_USAGE,
+    reportedUsage?: TokenUsage,
   ) => {
     const latencyMs = Math.round(deps.now() - started);
-    const estimatedCostUsd = spec ? estimateCostUsd(spec, usage) : null;
+    const usage = reportedUsage ?? ZERO_USAGE;
+    // A request cut off by a timeout or a dropped connection may still have
+    // been billed for work done before it ended, and the provider never told
+    // us how much: the cost is unknown, not zero. An HTTP error or a request
+    // that was never sent costs nothing.
+    const costUnknown =
+      reportedUsage === undefined && (f.kind === 'timeout' || f.kind === 'network');
+    const estimatedCostUsd = spec && !costUnknown ? estimateCostUsd(spec, usage) : null;
     const failure: AttemptFailure = { modelKey, provider: spec?.provider ?? 'unknown', role, ...f };
     if (role !== 'shadow') {
       deps.usageSink(
@@ -176,13 +185,21 @@ async function attempt<T>(
           ...(f.status !== undefined ? { status: f.status } : {}),
           latencyMs,
           usage,
+          usageReported: reportedUsage !== undefined,
           estimatedCostUsd,
           ...(f.stopReason !== undefined ? { stopReason: f.stopReason } : {}),
         },
         context,
       );
     }
-    return { value: null, failure, usage, latencyMs, estimatedCostUsd };
+    return {
+      value: null,
+      failure,
+      usage,
+      usageReported: reportedUsage !== undefined,
+      latencyMs,
+      estimatedCostUsd,
+    };
   };
 
   if (spec === undefined || !spec.enabled) {
@@ -223,7 +240,7 @@ async function attempt<T>(
         detail: result.detail,
         ...(result.status !== undefined ? { status: result.status } : {}),
       },
-      result.usage ?? ZERO_USAGE,
+      result.usage,
     );
   }
 
@@ -262,13 +279,21 @@ async function attempt<T>(
         outcome: 'ok',
         latencyMs,
         usage: result.usage,
+        usageReported: true,
         estimatedCostUsd,
         stopReason: result.stopReason,
       },
       context,
     );
   }
-  return { value: accepted.value, failure: null, usage: result.usage, latencyMs, estimatedCostUsd };
+  return {
+    value: accepted.value,
+    failure: null,
+    usage: result.usage,
+    usageReported: true,
+    latencyMs,
+    estimatedCostUsd,
+  };
 }
 
 function sleep(ms: number): { promise: Promise<void>; cancel: () => void } {
@@ -328,6 +353,7 @@ async function recordShadows<T>(
         outcome,
         latencyMs: out.latencyMs,
         usage: out.usage,
+        usageReported: out.usageReported,
         estimatedCostUsd: out.estimatedCostUsd,
       },
       context,

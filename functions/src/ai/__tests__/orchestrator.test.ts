@@ -410,3 +410,139 @@ describe('shadow testing', () => {
     expect(out.value).toEqual({ answer: 'primary' });
   });
 });
+
+describe('timeout bounds', () => {
+  it('each attempt is cut off at its own timeout, and the whole chain stays inside one budget', async () => {
+    const cfg = config({
+      models: {
+        'openai:a': OPENAI_MODEL,
+        'openai:b': { ...OPENAI_MODEL, model: 'b' },
+      },
+      tasks: {
+        discussion_reply: {
+          primary: 'anthropic:claude-opus-5',
+          fallbacks: ['openai:a', 'openai:b'],
+        },
+      },
+    });
+    const fetchImpl = vi.fn(hangingFetch);
+    const h = harness(cfg, fetchImpl as unknown as typeof fetch);
+    const started = Date.now();
+    // 3 attempts × 200 ms timeout, budget 10 s: all three run, each times out.
+    const out = await h.run();
+    const elapsed = Date.now() - started;
+    expect(out.failures.map(f => `${f.role}:${f.kind}`)).toEqual([
+      'primary:timeout',
+      'fallback:timeout',
+      'fallback:timeout',
+    ]);
+    expect(elapsed).toBeGreaterThanOrEqual(3 * 190);
+    expect(elapsed).toBeLessThan(3 * 200 + 500);
+  });
+
+  it('a fallback never gets more time than the budget has left', async () => {
+    const cfg = config({
+      models: { 'openai:a': OPENAI_MODEL },
+      tasks: { discussion_reply: { primary: 'anthropic:claude-opus-5', fallbacks: ['openai:a'] } },
+    });
+    let clock = 0;
+    const seenTimeouts: number[] = [];
+    const out = await runAiTask<Reply>({
+      task: 'discussion_reply',
+      request: { ...REQUEST, timeoutMs: 25_000 },
+      accept,
+      budgetMs: 30_000,
+      deps: {
+        config: cfg,
+        now: () => clock,
+        apiKeyFor: () => 'k',
+        usageSink: () => undefined,
+        // The primary "takes" 22 s of the 30 s budget, then fails.
+        fetchImpl: ((url: string) => {
+          if (url.includes('anthropic')) {
+            clock += 22_000;
+            return Promise.resolve(new Response('down', { status: 500 }));
+          }
+          seenTimeouts.push(30_000 - clock);
+          return Promise.resolve(openAiOk('{"answer":"late fallback"}'));
+        }) as unknown as typeof fetch,
+      },
+    });
+    expect(out.value).toEqual({ answer: 'late fallback' });
+    expect(seenTimeouts).toEqual([8_000]);
+  });
+});
+
+describe('usage accounting', () => {
+  it('a timed-out call reports unknown usage and a null cost, never $0', async () => {
+    const h = harness(DEFAULT_AI_CONFIG, hangingFetch as unknown as typeof fetch);
+    await h.run();
+    expect(h.usage[0]).toMatchObject({
+      outcome: 'timeout',
+      usageReported: false,
+      estimatedCostUsd: null,
+    });
+  });
+
+  it('an HTTP error was not billed: cost 0', async () => {
+    const h = harness(DEFAULT_AI_CONFIG, (() =>
+      Promise.resolve(new Response('bad', { status: 400 }))) as unknown as typeof fetch);
+    await h.run();
+    expect(h.usage[0]).toMatchObject({
+      outcome: 'http',
+      usageReported: false,
+      estimatedCostUsd: 0,
+    });
+  });
+
+  it('a contract failure still reports the tokens it spent', async () => {
+    const h = harness(DEFAULT_AI_CONFIG, (() =>
+      Promise.resolve(
+        anthropicOk('{"nope":1}', { input_tokens: 10, output_tokens: 20 }),
+      )) as unknown as typeof fetch);
+    await h.run();
+    expect(h.usage[0]).toMatchObject({ outcome: 'contract', usageReported: true });
+    expect(h.usage[0]?.estimatedCostUsd).toBeCloseTo((10 * 5 + 20 * 25) / 1e6, 10);
+  });
+
+  it('an abandoned shadow reports unknown cost', async () => {
+    const cfg = config({
+      models: { 'openai:gpt-test': OPENAI_MODEL },
+      tasks: {
+        discussion_reply: {
+          primary: 'anthropic:claude-opus-5',
+          shadows: [{ model: 'openai:gpt-test', sampleRate: 1 }],
+        },
+      },
+      shadow: { graceMs: 50 },
+    });
+    const h = harness(cfg, ((url: string, init?: RequestInit) =>
+      url.includes('anthropic')
+        ? Promise.resolve(anthropicOk('{"answer":"p"}'))
+        : hangingFetch(url, init)) as unknown as typeof fetch);
+    await h.run();
+    const shadow = h.usage.find(u => u.role === 'shadow');
+    expect(shadow).toMatchObject({
+      outcome: 'abandoned',
+      usageReported: false,
+      estimatedCostUsd: null,
+    });
+    expect(h.shadows[0]?.estimatedCostUsd).toBeNull();
+  });
+
+  it('a model without pricing reports a null cost but still counts tokens', async () => {
+    const cfg = config({
+      models: { 'openai:free': { provider: 'openai', model: 'free' } },
+      tasks: { discussion_reply: { primary: 'openai:free' } },
+    });
+    const h = harness(cfg, (() =>
+      Promise.resolve(openAiOk('{"answer":"x"}'))) as unknown as typeof fetch);
+    await h.run();
+    expect(h.usage[0]).toMatchObject({
+      outcome: 'ok',
+      usageReported: true,
+      estimatedCostUsd: null,
+    });
+    expect(h.usage[0]?.usage.inputTokens).toBe(80);
+  });
+});
