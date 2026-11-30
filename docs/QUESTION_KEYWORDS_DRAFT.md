@@ -6,6 +6,9 @@ and so the houses judged, for the questions it catches. Approve, strike or amend
 each word below. Words marked ⛔ cannot be added without a decision on the frozen
 regression fixture (see "Fixture conflict").
 
+Already implemented in #215 (owner decision 2026-11-30): "work"/کام/काम used as a verb
+idiom yields to the subject the question names, the narrower version of rule A. As a noun it stays career.
+
 Matching rules stay as they are: whole-word, case-insensitive, categories checked
 in the existing order (career, marriage, finance, health, property, travel, legal,
 education, business, children, lostitem, enemies, spiritual), first match wins,
@@ -49,6 +52,9 @@ classifies as **general**, not enemies, because the list has `enemy` but not
 `harm` or `harming` moves it to enemies (6th Ghar) and changes those frozen verdicts.
 Adding them needs an explicit owner decision to update the fixture, which is currently
 not authorised.
+
+**Owner decision 2026-11-30: do not add `enemies`, `harm` or `harming` yet.** The fixture
+question stays `general`, and the frozen verdicts stay as captured.
 
 ## Points for review
 
