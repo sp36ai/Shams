@@ -110,7 +110,7 @@ It contains 36 legitimate narrations, all of which pass, and 48 violations, all 
 **The app's own Urdu/Hindi text (503 strings, mostly UI and FAQ):**
 - Outcome and certainty: 0 hits.
 - Timing and planet words: hits on UI text such as "آج کا ذکر" ("today's dhikr"), "پچھلے ۷ دن" ("last 7 days") and "چاند" (Moon). These would be violations inside a WAIT narration by the same rule as in English, so they are not narration false positives.
-- Two Urdu sun/moon compounds are **stricter than English**: "طلوعِ آفتاب" ("sunrise") and "منزلِ قمر" ("lunar mansion") are flagged, while English "sunrise" and "lunar" are not. They are recorded here rather than loosened. The prompt forbids sun and moon imagery anyway.
+- Sunrise and sunset labels (طلوعِ آفتاب, غروبِ آفتاب) are exempt as fixed time-of-day labels, matching English "sunrise" (owner decision 2026-11-30). Bare آفتاب stays flagged, and منزلِ قمر (lunar mansion) stays flagged pending the owner's ruling on whether narration may name a lunar mansion.
 
 ## Limits
 
@@ -164,3 +164,18 @@ Narrating the first reading in Urdu or Hindi would send every reading, not only 
 1. ~~An owner decision on weeks, months and years~~ — decided 2026-11-30: strict rejection, implemented.
 2. **Real Urdu and Hindi model narration** run through the corpus harness. The current corpus is hand-written.
 3. **Astro Sarfaraz's review** of the phrase and vocabulary lists.
+
+## Real-model output gate (not yet run)
+
+Mock tests prove the harness works; they do not show what a model writes. Real evidence comes from running it locally with the owner's key:
+
+```
+ANTHROPIC_API_KEY=... npx vite-node scripts/run-output-harness.ts --out-dir=/path/outside/the/repo
+```
+
+- It runs the real follow-up reply pipeline in Urdu and Hindi over the four pinned readings (WAIT, NEG, POS, OPEN), four questions each: 32 cases.
+- Every raw model reply is recorded before validation, so rejected drafts are visible.
+- Each reply is re-checked against its own reading.
+- Output: `harness-records.jsonl` and `summary.json`. Keep both outside the repository. Human review should cover every reply the seeker would see, and every rejected draft that reads as acceptable.
+
+Scope: first readings are English only today, so this tests follow-up replies. Item 4B (first reading in the user's language) is blocked until this gate and the vocabulary review are complete.
