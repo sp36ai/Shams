@@ -20,6 +20,11 @@
  * result`, never `(contract) => contract`.
  */
 
+import {
+  findCertaintyAssertion,
+  findNegativeAssertion,
+  findPositiveAssertion,
+} from './multilingualAssertions';
 import type { ReadingContract } from './readingContract';
 import type { NarrationFields } from './responseComposer';
 import { REMEDY_LIBRARY } from './remedyLibrary';
@@ -380,7 +385,9 @@ export function checkVerdictConsistency(
   const lower = text.toLowerCase();
 
   if (polarity !== 'positive') {
-    const hit = POSITIVE_ASSERTIONS.find(p => assertsPhrase(lower, p));
+    // English list first (unchanged), then Urdu/Hindi/romanized/mixed (Item 4A).
+    const hit =
+      POSITIVE_ASSERTIONS.find(p => assertsPhrase(lower, p)) ?? findPositiveAssertion(text)?.match;
     if (hit) {
       return {
         code: 'VERDICT_CONTRADICTION',
@@ -390,7 +397,8 @@ export function checkVerdictConsistency(
     }
   }
   if (polarity !== 'negative') {
-    const hit = NEGATIVE_ASSERTIONS.find(p => assertsPhrase(lower, p));
+    const hit =
+      NEGATIVE_ASSERTIONS.find(p => assertsPhrase(lower, p)) ?? findNegativeAssertion(text)?.match;
     if (hit) {
       return {
         code: 'VERDICT_CONTRADICTION',
@@ -415,6 +423,9 @@ export function findOutcomeAssertion(text: string): string | null {
   return (
     POSITIVE_ASSERTIONS.find(p => lower.includes(p)) ??
     NEGATIVE_ASSERTIONS.find(p => lower.includes(p)) ??
+    // Item 4A: Urdu/Hindi/romanized/mixed, after the unchanged English lists.
+    findPositiveAssertion(text)?.match ??
+    findNegativeAssertion(text)?.match ??
     null
   );
 }
@@ -1378,7 +1389,9 @@ export function checkUnsupportedCertainty(
   const lowConfidence = confidence < 0.8; // below the engine's own HIGH threshold
   if (polarity === 'neutral' || lowConfidence) {
     const lower = text.toLowerCase();
-    const hit = CERTAINTY_PHRASES.find(p => lower.includes(p));
+    // English list first (unchanged), then Urdu/Hindi/romanized/mixed (Item 4A).
+    const hit =
+      CERTAINTY_PHRASES.find(p => lower.includes(p)) ?? findCertaintyAssertion(text)?.match;
     if (hit) {
       return {
         code: 'UNSUPPORTED_CERTAINTY',
