@@ -11,7 +11,7 @@
  *   - 'claude-opus-4-7'            — never a valid public model id
  *   - 'claude-opus-4-1-20250805'   — valid, then reached retirement 2026-08-05
  *
- * Keep ACTIVE_MODEL_IDS in sync with Anthropic's model list, and re-check it
+ * Keep ACTIVE_ANTHROPIC_MODEL_IDS (ai/modelIds.ts) in sync with Anthropic's model list, and re-check it
  * before a release. A model that is merely *deprecated* still works; one past
  * its retirement date does not.
  */
@@ -20,25 +20,12 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 
-/** Model ids this codebase is allowed to call. Update deliberately. */
-const ACTIVE_MODEL_IDS: ReadonlySet<string> = new Set([
-  'claude-opus-5',
-  'claude-sonnet-5',
-  'claude-sonnet-4-6',
-  'claude-haiku-4-5',
-  'claude-haiku-4-5-20251001',
-]);
+import { ACTIVE_ANTHROPIC_MODEL_IDS, RETIRED_ANTHROPIC_MODEL_IDS } from '../ai/modelIds';
 
-/** Ids known to be retired — called out separately for a clearer failure. */
-const RETIRED_MODEL_IDS: ReadonlySet<string> = new Set([
-  'claude-opus-4-1',
-  'claude-opus-4-1-20250805',
-  'claude-3-7-sonnet-20250219',
-  'claude-3-5-haiku-20241022',
-  'claude-3-opus-20240229',
-  'claude-3-5-sonnet-20241022',
-  'claude-3-5-sonnet-20240620',
-]);
+// Shared with the SHAMS_AI_CONFIG loader (ai/routing.ts), so configured ids
+// face the same allowlist as ids written in code.
+const ACTIVE_MODEL_IDS = ACTIVE_ANTHROPIC_MODEL_IDS;
+const RETIRED_MODEL_IDS = RETIRED_ANTHROPIC_MODEL_IDS;
 
 const SRC_ROOT = join(__dirname, '..');
 
