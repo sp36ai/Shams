@@ -24,6 +24,7 @@ import {
   extractMultilingualDayCounts,
   findCertaintyAssertion,
   findDisallowedScriptPlanet,
+  findDurationClaim,
   findMultilingualDate,
   findMultilingualStrongImmediacy,
   findMultilingualUnhedgedSoon,
@@ -640,6 +641,18 @@ export function checkTimingConsistency(
         detail: `asserted immediacy ("${scriptHit}") but timingPosture is ${timingPosture}`,
       };
     }
+  }
+
+  // Owner decision 2026-11-30 (strict): the engine gives timing only in days,
+  // so a future week / month / year claim is never supported — in any
+  // language, English included, even when it would convert into the window.
+  const durationClaim = findDurationClaim(text);
+  if (durationClaim !== null) {
+    return {
+      code: timing === null ? 'TIMING_FABRICATION' : 'TIMING_ALTERATION',
+      field,
+      detail: `narration states a duration in weeks/months/years ("${durationClaim}"); the engine gives timing only in days${timing === null ? ' and established none' : ''}`,
+    };
   }
 
   // Item 4A.1: also Urdu/Hindi/romanized day words, any script's digits, and ranges.

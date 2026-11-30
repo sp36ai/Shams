@@ -758,3 +758,228 @@ export function findDisallowedScriptPlanet(
   }
   return null;
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Weeks, months and years (owner decision 2026-11-30, strict)               */
+/* -------------------------------------------------------------------------- */
+/*
+ * The engine gives timing only as a day window, and the prompt forbids
+ * converting it into weeks or months. So any FUTURE-facing week, month or
+ * year expression is rejected, in every language, English included —
+ * whether or not it would convert into the window:
+ *   - a quantity + unit: "6 weeks", "a few months", "تین مہینے", "छह महीने",
+ *     "do saal" (digits in any script, number words one to twelve, a / an /
+ *     few / couple / several, and their Urdu / Hindi / romanized forms);
+ *   - next / coming / this + unit: "next month", "اگلے مہینے", "इस साल".
+ * Past references stay valid: "the last 2 months", "2 years ago", "for 3
+ * months now", "پچھلے 3 سال", "دو مہینے سے", "2 مہینے پہلے", "पिछले 2 महीने",
+ * "2 साल पहले", "do mahine se". Known residual: "for 2 months" with no past
+ * marker reads as future and is rejected even when the seeker means the past.
+ */
+const DURATION_UNITS = [
+  'week',
+  'weeks',
+  'fortnight',
+  'fortnights',
+  'month',
+  'months',
+  'year',
+  'years',
+  'ہفتہ',
+  'ہفتے',
+  'ہفتوں',
+  'مہینہ',
+  'مہینے',
+  'مہینوں',
+  'ماہ',
+  'سال',
+  'سالوں',
+  'برس',
+  'برسوں',
+  'हफ़्ता',
+  'हफ़्ते',
+  'हफ़्तों',
+  'हफ्ता',
+  'हफ्ते',
+  'हफ्तों',
+  'सप्ताह',
+  'सप्ताहों',
+  'महीना',
+  'महीने',
+  'महीनों',
+  'माह',
+  'साल',
+  'सालों',
+  'वर्ष',
+  'वर्षों',
+  'बरस',
+  'hafta',
+  'hafte',
+  'hafton',
+  'mahina',
+  'mahine',
+  'mahino',
+  'mahinon',
+  'maah',
+  'saal',
+  'saalon',
+  'baras',
+  'varsh',
+];
+
+const DURATION_QUANTITIES = [
+  // English
+  'a',
+  'an',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+  'few',
+  'a few',
+  'couple',
+  'a couple',
+  'couple of',
+  'a couple of',
+  'several',
+  'half a',
+  'one and a half',
+  // Urdu
+  'ایک',
+  'دو',
+  'تین',
+  'چار',
+  'پانچ',
+  'چھ',
+  'چھے',
+  'سات',
+  'آٹھ',
+  'نو',
+  'دس',
+  'گیارہ',
+  'بارہ',
+  'چند',
+  'کچھ',
+  'ڈیڑھ',
+  'ڈھائی',
+  // Hindi
+  'एक',
+  'दो',
+  'तीन',
+  'चार',
+  'पाँच',
+  'पांच',
+  'छह',
+  'छः',
+  'सात',
+  'आठ',
+  'नौ',
+  'दस',
+  'ग्यारह',
+  'बारह',
+  'कुछ',
+  'चंद',
+  'डेढ़',
+  'ढाई',
+  // Romanized
+  'ek',
+  'do',
+  'teen',
+  'char',
+  'chaar',
+  'paanch',
+  'panch',
+  'chhe',
+  'chay',
+  'saat',
+  'aath',
+  'nau',
+  'das',
+  'kuch',
+  'kuchh',
+  'chand',
+  'dedh',
+  'dhai',
+];
+
+const DURATION_RELATIVE = [
+  'next',
+  'coming',
+  'following',
+  'upcoming',
+  'this',
+  'the coming',
+  'the next',
+  'اگلے',
+  'اگلا',
+  'آنے والے',
+  'اس',
+  'اسی',
+  'अगले',
+  'अगला',
+  'आने वाले',
+  'इस',
+  'इसी',
+  'agle',
+  'agla',
+  'aane wale',
+  'is',
+  'isi',
+];
+
+const DURATION_PAST_BEFORE = [
+  'last',
+  'past',
+  'previous',
+  'پچھلے',
+  'گزشتہ',
+  'گذشتہ',
+  'पिछले',
+  'बीते',
+  'गत',
+  'pichle',
+  'pichhle',
+  'guzishta',
+  'guzashta',
+];
+
+const DURATION_PAST_AFTER = [
+  'ago',
+  'back',
+  'now',
+  'پہلے',
+  'سے',
+  'पहले',
+  'से',
+  'pehle',
+  'pahle',
+  'se',
+];
+
+const DURATION_RE = new RegExp(
+  `${B_START}(?:(${alt(DURATION_PAST_BEFORE)})\\s+)?` +
+    `(?:\\d+(?:\\.\\d+)?|${alt([...DURATION_QUANTITIES, ...DURATION_RELATIVE])})` +
+    `\\s+(?:${alt(DURATION_UNITS)})${B_END}` +
+    `(?:\\s+(${alt(DURATION_PAST_AFTER)})(?=\\s|$)(?!\\s+(?:${alt(['پہلے', 'पहले', 'pehle', 'pahle'])})(?=\\s|$)))?`,
+  'gu',
+);
+
+/** The first future-facing week / month / year expression, or null. */
+export function findDurationClaim(text: string): string | null {
+  for (const m of spaced(text).matchAll(DURATION_RE)) {
+    const pastBefore = m[1];
+    const pastAfter = m[2];
+    if (pastBefore === undefined && pastAfter === undefined) {
+      return m[0].trim();
+    }
+  }
+  return null;
+}

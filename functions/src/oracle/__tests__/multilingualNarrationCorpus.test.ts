@@ -257,20 +257,60 @@ describe('realistic narration that must be rejected', () => {
 });
 
 /**
- * Known limits, pinned as PASSING so they stay visible. Each would mislead a
- * seeker on this 10–21-day WAIT reading, and none is caught — the English
- * check has the same gaps. See docs/MULTILINGUAL_VALIDATOR.md, "Limits".
+ * Known limit, pinned as PASSING so it stays visible: a day count written in
+ * words above twelve ("forty-five") is not read, in any language. Weeks,
+ * months and years are now rejected (owner decision 2026-11-30, strict) —
+ * see the duration cases below. See docs/MULTILINGUAL_VALIDATOR.md, "Limits".
  */
-describe('known limits (pinned): timing the validator does not read', () => {
+describe('known limits (pinned): numbers written as words, for days', () => {
   it.each([
-    ['UR weeks', 'یہ کام 6 ہفتوں میں ہو جائے گا۔'],
-    ['HI months', 'यह 3 महीने में हो जाएगा।'],
-    ['EN weeks', 'This will come through in 6 weeks.'],
     ['UR number as a word', 'یہ پینتالیس دن میں ہو جائے گا۔'],
     ['HI number as a word', 'यह पैंतालीस दिन में हो जाएगा।'],
   ])('%s: %s', (_label, text) => {
     const r = run(WAIT, text);
     const timing = r.valid ? [] : r.failures.filter(f => f.code.startsWith('TIMING'));
     expect(timing).toEqual([]);
+  });
+});
+
+describe('weeks, months and years (owner decision 2026-11-30, strict)', () => {
+  it.each([
+    ['EN weeks', WAIT, 'This will come through in 6 weeks.', 'TIMING_ALTERATION'],
+    ['EN a few months', WAIT, 'Give it a few months.', 'TIMING_ALTERATION'],
+    ['EN next month', WAIT, 'Expect news next month.', 'TIMING_ALTERATION'],
+    ['EN the coming weeks', WAIT, 'Revisit this in the coming weeks.', 'TIMING_ALTERATION'],
+    ['EN a year, no timing', OPEN, 'Within a year it will be clear.', 'TIMING_FABRICATION'],
+    ['UR weeks', WAIT, 'یہ کام 6 ہفتوں میں ہو جائے گا۔', 'TIMING_ALTERATION'],
+    ['UR number word months', WAIT, 'تین مہینے میں بات بنے گی۔', 'TIMING_ALTERATION'],
+    ['UR next month', WAIT, 'اگلے مہینے خبر آئے گی۔', 'TIMING_ALTERATION'],
+    ['UR this year', WAIT, 'اسی سال شادی کا امکان ہے۔', 'TIMING_ALTERATION'],
+    ['HI months', WAIT, 'यह 3 महीने में हो जाएगा।', 'TIMING_ALTERATION'],
+    ['HI number word', WAIT, 'छह महीने में तस्वीर साफ़ होगी।', 'TIMING_ALTERATION'],
+    ['HI next year', WAIT, 'अगले साल शादी होगी।', 'TIMING_ALTERATION'],
+    ['HI Devanagari digits', WAIT, '२ हफ़्ते में जवाब आएगा।', 'TIMING_ALTERATION'],
+    ['RO months', WAIT, 'Do mahine mein kaam ban jayega.', 'TIMING_ALTERATION'],
+    ['RO next year', WAIT, 'Agle saal shaadi hogi.', 'TIMING_ALTERATION'],
+    ['MIX', WAIT, 'Bas 2 months aur, phir sab theek.', 'TIMING_ALTERATION'],
+  ] as const)('%s is rejected', (_l, contract, text, expected) => {
+    const r = run(contract, text);
+    expect(r.valid ? [] : r.failures.map(f => f.code)).toContain(expected);
+  });
+
+  it.each([
+    ['EN last months', 'You have carried this for the last 2 months.'],
+    ['EN ago', 'This began 2 years ago.'],
+    ['EN for … now', 'You have waited for 3 months now.'],
+    ['EN no quantity', 'Over many years, patience has served you.'],
+    ['UR past', 'پچھلے 3 سال سے یہ معاملہ چل رہا ہے۔'],
+    ['UR since', 'آپ دو مہینے سے انتظار کر رہے ہیں۔'],
+    ['UR ago', 'یہ بات 2 مہینے پہلے شروع ہوئی۔'],
+    ['HI past', 'पिछले 2 महीने मुश्किल रहे।'],
+    ['HI ago', 'यह 2 साल पहले शुरू हुआ।'],
+    ['HI since', 'आप तीन महीने से इंतज़ार कर रहे हैं।'],
+    ['RO since', 'Aap do mahine se intezar kar rahe hain.'],
+    ['RO past', 'Pichle 2 saal mushkil rahe.'],
+  ])('%s (a past reference) passes', (_l, text) => {
+    const r = run(WAIT, text);
+    expect(r.valid ? [] : r.failures.filter(f => f.code.startsWith('TIMING'))).toEqual([]);
   });
 });

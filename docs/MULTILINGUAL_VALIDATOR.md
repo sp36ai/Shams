@@ -68,6 +68,22 @@ Words with a second everyday meaning are matched only in an unambiguous form:
 
 "Not today" in Urdu or Hindi is still rejected on a WAIT reading, as in English. The prompt forbids naming the day even to deny it.
 
+## Weeks, months and years — strict (owner decision 2026-11-30)
+
+The engine gives timing only as a day window, and both prompts forbid converting it into weeks or months. So **any future-facing week, month or year expression is rejected, in every language, English included**, even when it would convert into the window. It is reported as TIMING_ALTERATION, or as TIMING_FABRICATION when the reading has no timing.
+
+Rejected:
+- a quantity + unit: "6 weeks", "a few months", "within a year", "تین مہینے", "छह महीने", "do saal", "२ हफ़्ते";
+- next / coming / this + unit: "next month", "the coming weeks", "اگلے مہینے", "اسی سال", "अगले साल", "agle saal".
+
+Passing: past references such as "for the last 2 months", "2 years ago", "for 3 months now", "پچھلے 3 سال", "دو مہینے سے", "2 مہینے پہلے", "पिछले 2 महीने", "2 साल पहले", "do mahine se".
+
+**English behaviour change, listed in full.** The adversarial harness output is still identical to #211: none of its 1,547 valid English narrations contains a future week, month or year claim. Two existing English tests used such a phrase as acceptable narration. Their sample text was changed, each with a comment:
+1. `speakableTextValidation.test.ts`, case E: "revisit this in the coming weeks" became "revisit this a little later".
+2. `speakableTextValidation.test.ts`, the adjacency case: "…within about 3" + "months, and house number…" joined into a 3-month promise, so it became "There are about 3" + "paths here, and house number…". This keeps the test's purpose: an unrelated number before a house claim.
+
+The remedy library contains week durations ("Daily, one week"). Both prompts already forbid the model from stating any remedy count or duration, so compliant narration is unaffected. A reply that repeats a remedy's duration in weeks is rejected.
+
 ## Results
 
 | Measure | Result |
@@ -116,8 +132,8 @@ The classes of paraphrase that remain undetected, in every language:
 Other known limits:
 - **Verb coverage is a list.** Future verbs other than "be / happen / get / come to pass" are not recognised after a certainty word.
 - **Negation is clause-level.** A negator anywhere earlier in the clause exempts a claim. This is the same accepted residual as in English ("it is not surprising that…").
-- **Weeks, months and years are not checked, in any language.** "2 ہفتوں میں", "3 महीने" and "in 2 weeks" all pass. The English check never covered them either. The prompt forbids converting days into weeks or months, so a validator rule would need an owner decision: a past reference ("for two months now") must stay valid.
-- **Numbers written as words are not read.** پینتالیس دن and पैंतालीस दिन ("forty-five days") pass. Digits in any script are read.
+- **"for N months" with no past marker reads as future.** "I have waited for 2 months" is rejected along with "wait for 2 months". Past references with "last / past / ago / now", پچھلے / پہلے / …سے or पिछले / पहले / …से pass.
+- **Numbers written as words are read only from one to twelve** (with "few", "couple", "several" and their Urdu/Hindi/romanized forms), and only for weeks, months and years. پینتالیس دن and पैंतालीस दिन ("forty-five days") pass. Digits in any script are always read.
 - **Romanized spelling varies widely.** Common spellings are listed; uncommon ones are not.
 - **The phrase lists are a draft** for Astro Sarfaraz's review, like Item 3's vocabulary.
 
@@ -145,6 +161,6 @@ gcloud functions describe askWatchOracle --gen2 --region=asia-south1 --project=s
 
 Narrating the first reading in Urdu or Hindi would send every reading, not only follow-ups, through this validator in those languages. Item 4A.1 closed the timing, date and planet-name gaps. Still open before 4B:
 
-1. **An owner decision on weeks, months and years.** Whether "N weeks / N months" should be rejected outright, or allowed only when it matches the window.
+1. ~~An owner decision on weeks, months and years~~ — decided 2026-11-30: strict rejection, implemented.
 2. **Real Urdu and Hindi model narration** run through the corpus harness. The current corpus is hand-written.
 3. **Astro Sarfaraz's review** of the phrase and vocabulary lists.
