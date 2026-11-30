@@ -90,3 +90,55 @@ describe('relationship and business words (owner decision 2026-10-14)', () => {
     expect(classifyQuestion('Should I go shopping?')).toBe('general');
   });
 });
+
+describe('"work" as a verb idiom yields to the named subject (owner decision 2026-11-30, Item 3 A)', () => {
+  it.each([
+    ['Will my marriage work out?', 'marriage'],
+    ['Will my business work out this year?', 'business'],
+    ['Will my relationship work?', 'marriage'],
+    ['Will my treatment work?', 'health'],
+    ['Will my visa application work out?', 'travel'],
+    ['Is it a good time to work on my health?', 'health'],
+    ['کیا میری شادی کا کام بن جائے گا؟', 'marriage'],
+    ['क्या मेरी शादी का काम बनेगा?', 'marriage'],
+  ])('%s → %s', (question, expected) => {
+    expect(classifyQuestion(question)).toBe(expected);
+  });
+
+  it.each([
+    // "work" as a noun is still career, exactly as before.
+    'Will I find work soon?',
+    'Will I get work?',
+    'Will I get work in Dubai?',
+    'Will I get work after my exam?',
+    'Will my work visa come?',
+    'Will my work be appreciated?',
+    'Will I work at Google?',
+    'Will my hard work pay off?',
+    'کیا مجھے کام ملے گا؟',
+    'क्या मुझे काम मिलेगा?',
+    'मेरे कामों में सफलता मिलेगी?',
+    // With no other subject, an idiom still falls back to career, as before.
+    'Will it work out?',
+    'کیا میرا کام ہو جائے گا؟',
+    'क्या मेरा काम बनेगा?',
+  ])('%s → career (unchanged)', question => {
+    expect(classifyQuestion(question)).toBe('career');
+  });
+
+  it('never matches "work" inside a longer word', () => {
+    expect(classifyQuestion('Will my artwork sell?')).toBe('general');
+  });
+});
+
+describe('a keyword after a Devanagari vowel sign is inside a word (owner decision 2026-11-30, Item 3 B)', () => {
+  it('does not read काम inside नाकाम (failure)', () => {
+    expect(classifyQuestion('क्या मैं नाकाम रहूँगा?')).toBe('general');
+  });
+
+  it('still matches the standalone word and its inflections', () => {
+    expect(classifyQuestion('क्या मुझे नौकरी मिलेगी?')).toBe('career');
+    expect(classifyQuestion('क्या मेरे कामों में सफलता मिलेगी?')).toBe('career');
+    expect(classifyQuestion('क्या मेरी शादी होगी?')).toBe('marriage');
+  });
+});

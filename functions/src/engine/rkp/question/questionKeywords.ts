@@ -9,8 +9,13 @@
  * Detection rule (per owner spec):
  *   - Normalize the question text (lowercase, trim, collapse whitespace).
  *   - For each QuestionType in declaration order, test if ANY of its
- *     keywords appears as a substring in the normalized question.
+ *     keywords appears as a whole word in the normalized question.
  *   - First match wins. If none match, fall back to 'general'.
+ *   - Two passes (owner decision 2026-11-30): the first pass blanks out
+ *     "work" used as a verb idiom (WORK_VERB_IDIOMS), so a question that
+ *     names its subject ("Will my marriage work out?") is judged on that
+ *     subject, not on career. If the first pass finds nothing, the second
+ *     pass matches the question as written, exactly as before.
  *
  * Languages: English (en) / Urdu (ur) / Hindi (hi).
  * Keywords are intentionally permissive; false-positive into 'general'
@@ -452,8 +457,8 @@ export function normalizeQuestion(text: string): string {
 
 /**
  * Classify a free-text question into a QuestionType per the owner-provided
- * keyword matrix. First-substring-match wins; falls back to 'general' on no
- * hit. Iteration order matches `Object.keys(QUESTION_KEYWORDS)`, which in
+ * keyword matrix. First whole-word match wins, with "work" verb idioms
+ * set aside on a first pass; falls back to 'general' on no hit. Iteration order matches `Object.keys(QUESTION_KEYWORDS)`, which in
  * JS preserves insertion order of the frozen literal above.
  *
  * Determinism contract: for a given input string, the output is fixed.
@@ -468,21 +473,57 @@ export function classifyQuestion(text: string): QuestionType {
     return 'general';
   }
 
+  const withoutVerbIdioms = WORK_VERB_IDIOMS.reduce(
+    (masked, idiom) => masked.replace(idiom, m => ' '.repeat(m.length)),
+    normalized,
+  );
+  return firstMatch(withoutVerbIdioms) ?? firstMatch(normalized) ?? 'general';
+}
+
+/**
+ * "work" / کام / काम used as a verb idiom rather than as a job (owner
+ * decision 2026-11-30, Item 3 A):
+ *   - "will my marriage work out", "work on my health", "will my treatment
+ *     work?" — the subject is the marriage, the health, the treatment;
+ *   - کام بن / کام ہو / काम बन / काम हो — "the matter succeeds / gets done".
+ * The noun stays career: "find work", "get work", "work visa", "I work at…".
+ * A question-final "work" counts as a verb unless a word that makes it a
+ * noun precedes it ("find work?", "get work?", "my work?").
+ */
+export const WORK_VERB_IDIOMS: readonly RegExp[] = [
+  /(?<![\p{L}\p{N}])work(?:s|ed|ing)?\s+(?:out|on)(?![\p{L}\p{N}])/gu,
+  /(?<![\p{L}\p{N}])(?<!(?:get|gets|getting|got|find|finding|found|any|some|more|for|at|to|of|from|no|the|my|your|his|her|our|their|start|do|need|want|seek|seeking|looking for)\s)works?(?=\s*[?.!؟।]*\s*$)/gu,
+  /(?<![\p{L}\p{M}\p{N}])کام\s+(?:بن|ہو)/gu,
+  /(?<![\p{L}\p{M}\p{N}])काम\s+(?:बन|हो)/gu,
+];
+
+/**
+ * Whole-word match with Unicode-aware boundaries, so "work" never matches
+ * inside "artwork". The left boundary also excludes combining marks
+ * (\p{M}: Devanagari vowel signs and virama), because a keyword preceded by
+ * one is inside a word: "काम" in "नाकाम" (failure) is not "work" (owner
+ * decision 2026-11-30, Item 3 B). The right boundary is unchanged, so an
+ * inflection such as "कामों" still matches.
+ */
+function matchesWholeWord(normalized: string, keyword: string): boolean {
+  const regex = new RegExp(
+    `(?<=^|[^\\p{L}\\p{M}\\p{N}])${keyword.toLocaleLowerCase()}(?=[^\\p{L}\\p{N}]|$)`,
+    'u',
+  );
+  return regex.test(normalized);
+}
+
+function firstMatch(normalized: string): QuestionType | null {
   const types = Object.keys(QUESTION_KEYWORDS) as QuestionType[];
   for (const type of types) {
     if (type === 'general') {
       continue;
     } // catch-all, evaluated last by skip
-    const keywords = QUESTION_KEYWORDS[type];
-    for (const kw of keywords) {
-      const lowerKw = kw.toLocaleLowerCase();
-      // Match whole words/phrases using Unicode-aware boundaries.
-      // This prevents "work" from matching in "artwork".
-      const regex = new RegExp(`(?<=^|[^\\p{L}\\p{N}])${lowerKw}(?=[^\\p{L}\\p{N}]|$)`, 'u');
-      if (regex.test(normalized)) {
+    for (const kw of QUESTION_KEYWORDS[type]) {
+      if (matchesWholeWord(normalized, kw)) {
         return type;
       }
     }
   }
-  return 'general';
+  return null;
 }
