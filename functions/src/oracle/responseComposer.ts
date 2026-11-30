@@ -42,7 +42,6 @@
  */
 
 import { agentShortName } from './agentNames';
-import { ANTHROPIC_API_KEY } from '../config';
 import { logger } from '../utils/logger';
 import { WATCH_ORACLE_SYNTHESIS_PROMPT } from '../prompts/watchOracleSynthesisPrompt';
 import { diagnose } from '../engine/rkp/diagnosis';
@@ -58,11 +57,25 @@ import {
 import { toNarrationContext, type NarrationContext } from './narrationContext';
 import { validateNarration } from './narrationValidator';
 import { buildDeterministicFallbackNarration } from './narrationFallback';
+import {
+  runAiTask,
+  type Acceptance,
+  type AttemptFailure,
+  type ShadowEvaluation,
+} from '../ai/orchestrator';
+import { BASELINE_MODEL_KEY } from '../ai/registry';
 
 // Raised from 25s — Claude Opus 5 thinks by default, so synthesis is slower
 // than it was on the non-thinking Opus 4.1. askWatchOracle runs under
 // ORACLE_FUNCTION_OPTS (120s), so this stays well inside the function budget.
 const SYNTHESIS_TIMEOUT_MS = 40_000;
+
+/**
+ * Primary plus any configured fallback models together (ai/routing.ts). With
+ * the baseline route — one model, no fallbacks — only SYNTHESIS_TIMEOUT_MS
+ * applies, exactly as before. Leaves headroom inside the 120s function.
+ */
+const SYNTHESIS_BUDGET_MS = 80_000;
 
 /**
  * The closing attribution, fixed and identical on every reading.
@@ -242,12 +255,6 @@ const REQUIRED_NARRATION_FIELDS = [
   'recommended_approach',
   'signature',
 ] as const;
-
-function stripJsonFence(text: string): string {
-  const trimmed = text.trim();
-  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/.exec(trimmed);
-  return fenced?.[1] ?? trimmed;
-}
 
 /**
  * Build the model's brief. It receives the diagnosis and the already-chosen
@@ -480,7 +487,7 @@ export async function composeWatchOracleResponse(
   const narrationContext = toNarrationContext(contract, { seekerName, motherName });
 
   // ── 3. Narration (best effort) ───────────────────────────────────────────
-  const drafted = await narrate(narrationContext);
+  const { drafted, onFailure } = await narrate(narrationContext, contract);
 
   // ── PHASE 4: deterministic validation, independent of Claude ─────────────
   // Runs only when synthesis actually produced something — a null `drafted`
@@ -488,7 +495,17 @@ export async function composeWatchOracleResponse(
   // modes narrate() already handles) is a DIFFERENT, already-handled case,
   // not a validation failure; it is left exactly as it already was.
   let narration: NarrationFields | null = drafted;
-  if (drafted !== null) {
+  if (drafted === null && onFailure === 'deterministic') {
+    // Every model on the route failed and the route opts into the
+    // contract-built narration (owner decision; the baseline route keeps
+    // `none`, which leaves `narration` null exactly as before).
+    logger.warn('watch oracle narration unavailable — using deterministic fallback', {
+      readingId: contract.provenance.readingId,
+      contractFingerprint: computeContractFingerprint(contract),
+      fallbackUsed: true,
+    });
+    narration = buildDeterministicFallbackNarration(contract);
+  } else if (drafted !== null) {
     const result = validateNarration(contract, drafted);
     // PHASE 5H-R: per-field validation alone does not cover the three-field
     // join `speakableTextFor()` (formerly client-side, now buildSpeakableText
@@ -540,107 +557,116 @@ export async function composeWatchOracleResponse(
   return { composition, contract };
 }
 
-async function narrate(ctx: NarrationContext): Promise<NarrationFields | null> {
-  const apiKey = ANTHROPIC_API_KEY.value();
-  if (!apiKey) {
-    logger.warn('watch oracle narration skipped: ANTHROPIC_API_KEY not bound');
-    return null;
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => {
-    controller.abort();
-  }, SYNTHESIS_TIMEOUT_MS);
-
-  try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'anthropic-version': '2023-06-01',
-        'content-type': 'application/json',
-        'x-api-key': apiKey,
-      },
-      body: JSON.stringify({
-        // Must be a CURRENT Anthropic model id — 'claude-opus-4-1-20250805'
-        // reached its retirement date on 2026-08-05 and 404s, which silently
-        // dropped narration from every watch reading (narrate() returns null
-        // on a non-OK response).
-        model: 'claude-opus-5',
-        // Opus 5 thinks by default and max_tokens bounds thinking + response
-        // together; 1500 was sized for a non-thinking model and would truncate
-        // the JSON before the required fields were emitted.
-        max_tokens: 4096,
-        output_config: {
-          effort: 'low',
-          format: { type: 'json_schema', schema: NARRATION_SCHEMA },
-        },
-        system: WATCH_ORACLE_SYNTHESIS_PROMPT,
-        messages: [
-          {
-            role: 'user',
-            content: buildUserPrompt(ctx),
-          },
-        ],
-      }),
-      signal: controller.signal,
-    });
-
-    if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      logger.warn('watch oracle narration HTTP error', {
-        status: res.status,
-        body: body.slice(0, 300),
-      });
-      return null;
-    }
-
-    const json = (await res.json()) as {
-      content?: Array<{ type: string; text?: string }>;
-      stop_reason?: string;
+/**
+ * The Oracle response contract for a reading's narration, applied to the JSON
+ * of whichever provider wrote it. Unchanged from the pre-orchestration check:
+ * the four prose fields must be present, and a no-remedy reading never carries
+ * a remedy justification.
+ */
+function acceptNarration(
+  ctx: NarrationContext,
+  parsed: unknown,
+  stopReason: string | null,
+): Acceptance<NarrationFields> {
+  const p = (
+    parsed !== null && typeof parsed === 'object' ? parsed : {}
+  ) as Partial<NarrationFields>;
+  if (!p.rkp_finding || !p.interpretation || !p.recommended_approach || !p.signature) {
+    return {
+      ok: false,
+      detail: 'missing required fields',
+      meta: { missing: REQUIRED_NARRATION_FIELDS.filter(field => !p[field]), stopReason },
     };
-    const raw = json.content?.find(b => b.type === 'text')?.text ?? '';
-
-    const parsed = JSON.parse(stripJsonFence(raw)) as Partial<NarrationFields>;
-
-    if (
-      !parsed.rkp_finding ||
-      !parsed.interpretation ||
-      !parsed.recommended_approach ||
-      !parsed.signature
-    ) {
-      logger.warn('watch oracle narration missing required fields', {
-        missing: REQUIRED_NARRATION_FIELDS.filter(field => !parsed[field]),
-        stopReason: json.stop_reason,
-      });
-      return null;
-    }
-
-    const drafted: NarrationFields = {
-      rkp_finding: parsed.rkp_finding,
-      interpretation: parsed.interpretation,
-      recommended_approach: parsed.recommended_approach,
+  }
+  return {
+    ok: true,
+    value: {
+      rkp_finding: p.rkp_finding,
+      interpretation: p.interpretation,
+      recommended_approach: p.recommended_approach,
       // A no-remedy reading must not carry a remedy justification.
-      why_this_remedy: ctx.remedy.interventionRequired ? (parsed.why_this_remedy ?? null) : null,
-      signature: parsed.signature,
-    };
+      why_this_remedy: ctx.remedy.interventionRequired ? (p.why_this_remedy ?? null) : null,
+      signature: p.signature,
+    },
+  };
+}
 
-    // narrate() only fetches and shapes the model's draft — it does not
-    // decide whether to trust it. The system prompt guard is the first
-    // line of defense; independent, deterministic post-generation
-    // validation runs one call up, in composeWatchOracleResponse() (PHASE
-    // 4, see narrationValidator.ts), against every field this function
-    // returns. This comment previously (and, on `main`, still does) read
-    // "additional post-generation validation was removed when the KP
-    // engine was deleted (PR #92)" — accurate when written, but stale on
-    // this branch since Phase 4 restored the control here; left uncorrected
-    // it invites exactly the misreading that produced the error corrected
-    // in docs/audit/PHASE_7B_REVIEW.md's dated addendum. See
-    // docs/audit/PHASE_8A_3_REMEDIATION.md.
-    return drafted;
-  } catch (err) {
-    logger.warn('watch oracle narration failed', { err: String(err) });
-    return null;
-  } finally {
-    clearTimeout(timer);
+/** Per-field and joined-speech validation — the same checks the seeker's narration faces. */
+function evaluateNarration(contract: ReadingContract, drafted: NarrationFields): ShadowEvaluation {
+  const fields = validateNarration(contract, drafted);
+  const speech = validateNarration(contract, wrapAsAllNarrationFields(buildSpeakableText(drafted)));
+  const failures = [
+    ...(fields.valid ? [] : fields.failures),
+    ...(speech.valid ? [] : speech.failures),
+  ];
+  return { valid: failures.length === 0, failureCodes: failures.map(f => f.code) };
+}
+
+/**
+ * Logs each failed attempt with the messages Cloud Logging alerts and the
+ * stage-tagged diagnostics already key on.
+ */
+function logNarrationFailures(failures: readonly AttemptFailure[]): void {
+  for (const f of failures) {
+    const via = f.modelKey === BASELINE_MODEL_KEY ? {} : { modelKey: f.modelKey, role: f.role };
+    switch (f.kind) {
+      case 'not_configured':
+        logger.warn(
+          f.provider === 'anthropic'
+            ? 'watch oracle narration skipped: ANTHROPIC_API_KEY not bound'
+            : 'watch oracle narration skipped: provider not configured',
+          { ...via, detail: f.detail },
+        );
+        break;
+      case 'http':
+        logger.warn('watch oracle narration HTTP error', {
+          ...via,
+          status: f.status,
+          body: f.detail,
+        });
+        break;
+      case 'contract':
+        logger.warn('watch oracle narration missing required fields', { ...via, ...f.meta });
+        break;
+      default:
+        logger.warn('watch oracle narration failed', { ...via, kind: f.kind, err: f.detail });
+    }
   }
+}
+
+/**
+ * Fetch the model's draft through the configured route (ai/routing.ts — the
+ * production baseline unless SHAMS_AI_CONFIG says otherwise).
+ *
+ * narrate() only fetches and shapes the model's draft — it does not decide
+ * whether to trust it. Independent, deterministic post-generation validation
+ * runs one call up, in composeWatchOracleResponse() (PHASE 4, see
+ * narrationValidator.ts), against every field this returns, whichever
+ * provider wrote it. See docs/audit/PHASE_8A_3_REMEDIATION.md.
+ */
+async function narrate(
+  ctx: NarrationContext,
+  contract: ReadingContract,
+): Promise<{ drafted: NarrationFields | null; onFailure: 'none' | 'deterministic' }> {
+  const run = await runAiTask<NarrationFields>({
+    task: 'reading_narration',
+    request: {
+      system: WATCH_ORACLE_SYNTHESIS_PROMPT,
+      messages: [{ role: 'user', content: buildUserPrompt(ctx) }],
+      schema: NARRATION_SCHEMA,
+      schemaName: 'oracle_narration',
+      // Opus 5 thinks by default and max_tokens bounds thinking + response
+      // together; 1500 was sized for a non-thinking model and would truncate
+      // the JSON before the required fields were emitted.
+      maxTokens: 4096,
+      effort: 'low',
+      timeoutMs: SYNTHESIS_TIMEOUT_MS,
+    },
+    accept: (parsed, stopReason) => acceptNarration(ctx, parsed, stopReason),
+    evaluate: drafted => evaluateNarration(contract, drafted),
+    budgetMs: SYNTHESIS_BUDGET_MS,
+    logContext: { readingId: contract.provenance.readingId },
+  });
+  logNarrationFailures(run.failures);
+  return { drafted: run.value, onFailure: run.onFailure };
 }

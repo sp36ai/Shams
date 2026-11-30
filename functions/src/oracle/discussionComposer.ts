@@ -68,7 +68,9 @@
  */
 
 import { agentShortName } from './agentNames';
-import { ANTHROPIC_API_KEY } from '../config';
+import { runAiTask, type Acceptance, type AttemptFailure } from '../ai/orchestrator';
+import { BASELINE_MODEL_KEY } from '../ai/registry';
+import { totalTokens } from '../ai/types';
 import { logger } from '../utils/logger';
 import { ORACLE_DISCUSSION_PROMPT } from '../prompts/oracleDiscussionPrompt';
 import { sanitizeQuestion } from './responseComposer';
@@ -227,12 +229,6 @@ const DISCUSSION_REPLY_SCHEMA = {
   required: ['answer', 'is_new_question', 'conversation_complete'],
   additionalProperties: false,
 } as const;
-
-function stripJsonFence(text: string): string {
-  const trimmed = text.trim();
-  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/.exec(trimmed);
-  return fenced?.[1] ?? trimmed;
-}
 
 function formatTimingPosture(oracle: WatchOracleComposition | null): string {
   return oracle ? oracle.diagnosis.timingPosture : 'not recorded';
@@ -687,96 +683,107 @@ function rejectionOf(input: DiscussionInput, draft: DraftReply): Rejection | nul
   return null;
 }
 
+/** The Oracle response contract for a discussion reply, applied to every provider's JSON. */
+function acceptDraft(parsed: unknown): Acceptance<Omit<DraftReply, 'tokens'>> {
+  const p = (parsed !== null && typeof parsed === 'object' ? parsed : {}) as {
+    answer?: unknown;
+    is_new_question?: unknown;
+    conversation_complete?: unknown;
+  };
+  if (typeof p.answer !== 'string' || p.answer.trim().length === 0) {
+    return { ok: false, detail: 'missing answer' };
+  }
+  return {
+    ok: true,
+    value: {
+      answer: p.answer.trim(),
+      isNewQuestion: p.is_new_question === true,
+      conversationComplete: p.conversation_complete === true && p.is_new_question !== true,
+    },
+  };
+}
+
+/** Logs each failed attempt by its own message, so Cloud Logging names the stage that failed. */
+function logDraftFailures(
+  failures: readonly AttemptFailure[],
+  ctx: Readonly<Record<string, string>>,
+): void {
+  for (const f of failures) {
+    const via = f.modelKey === BASELINE_MODEL_KEY ? {} : { modelKey: f.modelKey, role: f.role };
+    switch (f.kind) {
+      case 'not_configured':
+        logger.warn(
+          f.provider === 'anthropic'
+            ? 'oracle discussion skipped: ANTHROPIC_API_KEY not bound'
+            : 'oracle discussion skipped: provider not configured',
+          { ...ctx, ...via, detail: f.detail },
+        );
+        break;
+      case 'http':
+        logger.warn('oracle discussion HTTP error', {
+          ...ctx,
+          ...via,
+          status: f.status,
+          body: f.detail,
+        });
+        break;
+      case 'contract':
+        logger.warn('oracle discussion reply missing answer', { ...ctx, ...via });
+        break;
+      default:
+        logger.warn('oracle discussion failed', { ...ctx, ...via, kind: f.kind, err: f.detail });
+    }
+  }
+}
+
 /**
- * One call to the model. Null — never a throw — for every transport or
- * parsing failure, each logged by its own message so Cloud Logging names the
- * stage that failed.
+ * One draft through the configured route (ai/routing.ts — the production
+ * baseline unless SHAMS_AI_CONFIG says otherwise). Null — never a throw —
+ * for every transport or parsing failure.
  */
 async function requestDraft(
-  apiKey: string,
-  system: ReadonlyArray<{ type: 'text'; text: string }>,
+  input: DiscussionInput,
+  system: readonly string[],
   messages: ReturnType<typeof toApiMessages>,
   timeoutMs: number,
   ctx: Readonly<Record<string, string>>,
+  runShadows: boolean,
 ): Promise<DraftReply | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => {
-    controller.abort();
-  }, timeoutMs);
-
-  try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'anthropic-version': '2023-06-01',
-        'content-type': 'application/json',
-        'x-api-key': apiKey,
-      },
-      body: JSON.stringify({
-        model: 'claude-opus-5',
-        // Opus 5 thinks by default and max_tokens bounds thinking + reply
-        // together — a short reply still needs room ahead of it.
-        max_tokens: 2048,
-        output_config: {
-          effort: 'low',
-          format: { type: 'json_schema', schema: DISCUSSION_REPLY_SCHEMA },
-        },
-        system,
-        messages,
-      }),
-      signal: controller.signal,
-    });
-
-    if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      logger.warn('oracle discussion HTTP error', {
-        ...ctx,
-        status: res.status,
-        body: body.slice(0, 300),
-      });
-      return null;
-    }
-
-    const json = (await res.json()) as {
-      content?: Array<{ type: string; text?: string }>;
-      usage?: unknown;
-    };
-    const raw = json.content?.find(b => b.type === 'text')?.text ?? '';
-    const parsed = JSON.parse(stripJsonFence(raw)) as {
-      answer?: unknown;
-      is_new_question?: unknown;
-      conversation_complete?: unknown;
-    };
-
-    if (typeof parsed.answer !== 'string' || parsed.answer.trim().length === 0) {
-      logger.warn('oracle discussion reply missing answer', ctx);
-      return null;
-    }
-
-    return {
-      answer: parsed.answer.trim(),
-      isNewQuestion: parsed.is_new_question === true,
-      conversationComplete:
-        parsed.conversation_complete === true && parsed.is_new_question !== true,
-      tokens: tokensFromUsage(json.usage),
-    };
-  } catch (err) {
-    logger.warn('oracle discussion failed', { ...ctx, err: String(err) });
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
+  const run = await runAiTask<Omit<DraftReply, 'tokens'>>({
+    task: 'discussion_reply',
+    request: {
+      system,
+      messages,
+      schema: DISCUSSION_REPLY_SCHEMA,
+      schemaName: 'oracle_discussion_reply',
+      // Opus 5 thinks by default and max_tokens bounds thinking + reply
+      // together — a short reply still needs room ahead of it.
+      maxTokens: 2048,
+      effort: 'low',
+      timeoutMs,
+    },
+    accept: parsed => acceptDraft(parsed),
+    evaluate: draft => {
+      const rejection = rejectionOf(input, { ...draft, tokens: 0 });
+      return rejection === null
+        ? { valid: true, failureCodes: [] }
+        : {
+            valid: false,
+            failureCodes: rejection.phrases.length > 0 ? ['REFUSED_PHRASE'] : ['UNSUPPORTED_CLAIM'],
+          };
+    },
+    budgetMs: timeoutMs,
+    runShadows,
+    logContext: ctx,
+  });
+  logDraftFailures(run.failures, ctx);
+  return run.value === null ? null : { ...run.value, tokens: totalTokens(run.usage) };
 }
 
 export async function composeDiscussionReply(
   input: DiscussionInput,
 ): Promise<DiscussionReply | null> {
   const ctx = input.logContext ?? {};
-  const apiKey = ANTHROPIC_API_KEY.value();
-  if (!apiKey) {
-    logger.warn('oracle discussion skipped: ANTHROPIC_API_KEY not bound', ctx);
-    return null;
-  }
 
   const messages = toApiMessages(input.turns, input.message);
   if (messages.length === 0) {
@@ -785,13 +792,13 @@ export async function composeDiscussionReply(
 
   const deadline = Date.now() + DISCUSSION_BUDGET_MS;
   const system = [
-    { type: 'text' as const, text: ORACLE_DISCUSSION_PROMPT },
+    ORACLE_DISCUSSION_PROMPT,
     // The settled reading travels as a system block, never inside a
     // message — see this file's header for why that separation matters.
-    { type: 'text' as const, text: buildDiscussionBrief(input.groundings, input.replyLang) },
+    buildDiscussionBrief(input.groundings, input.replyLang),
   ];
 
-  const first = await requestDraft(apiKey, system, messages, DISCUSSION_TIMEOUT_MS, ctx);
+  const first = await requestDraft(input, system, messages, DISCUSSION_TIMEOUT_MS, ctx, true);
   if (first === null) {
     return null;
   }
@@ -822,11 +829,12 @@ export async function composeDiscussionReply(
   });
 
   const second = await requestDraft(
-    apiKey,
-    [...system, { type: 'text', text: rewriteNote(firstRejection.phrases) }],
+    input,
+    [...system, rewriteNote(firstRejection.phrases)],
     messages,
     Math.min(DISCUSSION_TIMEOUT_MS, remaining),
     ctx,
+    false,
   );
   if (second === null) {
     return null;
