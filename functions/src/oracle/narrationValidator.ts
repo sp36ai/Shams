@@ -21,7 +21,12 @@
  */
 
 import {
+  extractMultilingualDayCounts,
   findCertaintyAssertion,
+  findDisallowedScriptPlanet,
+  findMultilingualDate,
+  findMultilingualStrongImmediacy,
+  findMultilingualUnhedgedSoon,
   findNegativeAssertion,
   findPositiveAssertion,
 } from './multilingualAssertions';
@@ -593,6 +598,16 @@ export function checkTimingConsistency(
       detail: `narration names a specific calendar date/day ("${monthDateMatch?.[0] ?? weekdayHit ?? dateMatch?.[0]}"), which the engine never produces`,
     };
   }
+  // Item 4A.1: Urdu/Hindi/romanized weekdays, months beside a day number, and
+  // date shapes written in Urdu or Devanagari digits — after the English checks.
+  const scriptDate = findMultilingualDate(text);
+  if (scriptDate !== null) {
+    return {
+      code: 'TIMING_FABRICATION',
+      field,
+      detail: `narration names a specific calendar date/day ("${scriptDate}"), which the engine never produces`,
+    };
+  }
 
   const { timing, timingPosture } = contract.diagnosis;
 
@@ -616,10 +631,19 @@ export function checkTimingConsistency(
           detail: `asserted immediacy ("${softHit}") but timingPosture is ${timingPosture}`,
         };
       }
+    } // Item 4A.1: Urdu/Hindi/romanized, after the English lists.
+    const scriptHit = findMultilingualStrongImmediacy(text) ?? findMultilingualUnhedgedSoon(text);
+    if (scriptHit !== null) {
+      return {
+        code: 'TIMING_ALTERATION',
+        field,
+        detail: `asserted immediacy ("${scriptHit}") but timingPosture is ${timingPosture}`,
+      };
     }
   }
 
-  const dayCounts = extractDayCounts(text);
+  // Item 4A.1: also Urdu/Hindi/romanized day words, any script's digits, and ranges.
+  const dayCounts = [...extractDayCounts(text), ...extractMultilingualDayCounts(text)];
   if (dayCounts.length > 0) {
     if (timing === null) {
       return {
@@ -806,6 +830,19 @@ export function checkCelestialEntities(
         detail: `narration names "${name}", not present in this reading's celestialEntities allow-list`,
       };
     }
+  }
+  // Item 4A.1: Urdu/Hindi/romanized planet names. A planet is allowed when
+  // any of its English/Arabic names is.
+  const allowedPlanets = new Set(
+    ALL_PLANETS.filter(p => PLANET_ALIASES[p].some(a => allowed.has(a.toLowerCase()))),
+  );
+  const scriptPlanet = findDisallowedScriptPlanet(rawText, allowedPlanets);
+  if (scriptPlanet !== null) {
+    return {
+      code: 'UNAUTHORIZED_CELESTIAL_ENTITY',
+      field,
+      detail: `narration names "${scriptPlanet.name}" (${scriptPlanet.planet}), not present in this reading's celestialEntities allow-list`,
+    };
   }
   return null;
 }

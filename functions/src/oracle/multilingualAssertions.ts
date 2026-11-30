@@ -55,6 +55,9 @@ export function normalizeMultilingual(text: string): string {
     .replace(/[يى]/g, 'ی')
     .replace(/ك/g, 'ک')
     .replace(/[هةۃ]/g, 'ہ')
+    .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[\u0966-\u096F]/g, d => String(d.charCodeAt(0) - 0x0966))
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/(ہو|ہوں|ملے|ملیں|جائے|جائیں|رہے) (گا|گی|گے)/g, '$1$2');
@@ -396,6 +399,361 @@ export function findCertaintyAssertion(text: string): MultilingualAssertion | nu
       firstUndenied(clause, DENIAL_CLAIM);
     if (hit !== null) {
       return { kind: 'certainty', match: hit };
+    }
+  }
+  return null;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Timing, dates and weekdays (Item 4A.1)                                    */
+/* -------------------------------------------------------------------------- */
+/*
+ * Mirrors the English timing check in narrationValidator.ts:
+ *   - a weekday name, or a month name next to a day number, is a fabricated
+ *     date (the engine never produces one);
+ *   - on a WAIT / WAIT_LONG reading, a strong immediacy word ("today",
+ *     "tomorrow", "this week", "immediately") is an alteration, and a soft
+ *     one ("soon") is unless the same sentence is hedged;
+ *   - every "N days" must fall inside the engine's window.
+ * Urdu, Arabic-Indic and Devanagari digits are read as digits.
+ *
+ * Words with a second everyday meaning are matched only in an unambiguous
+ * form: پیر (Monday / saint) as سوموار or "پیر کو / پیر کے دن"; ہفتہ
+ * (Saturday / week) only as "ہفتے کے دن / ہفتہ کو"; کل (tomorrow / total)
+ * only as "کل تک / کل ہی / کل صبح / کل شام"; ابھی only as "ابھی کے ابھی"
+ * (bare ابھی is mostly "ابھی نہیں", not yet); جلدی (hurry) and جلد بازی (haste)
+ * are not "soon".
+ */
+
+const WEEKDAYS = [
+  // Urdu
+  'سوموار',
+  'پیر کو',
+  'پیر کے دن',
+  'منگل',
+  'بدھ',
+  'جمعرات',
+  'جمعہ',
+  'جمعے',
+  'ہفتے کے دن',
+  'ہفتہ کو',
+  'ہفتے کو',
+  'اتوار',
+  // Hindi
+  'सोमवार',
+  'मंगलवार',
+  'बुधवार',
+  'गुरुवार',
+  'बृहस्पतिवार',
+  'शुक्रवार',
+  'शनिवार',
+  'रविवार',
+  // Romanized
+  'somvar',
+  'somwar',
+  'peer ko',
+  'mangalwar',
+  'mangalvar',
+  'mangal ko',
+  'budhwar',
+  'budhvar',
+  'jumeraat',
+  'jumerat',
+  'guruwar',
+  'guruvar',
+  'jumma',
+  'juma',
+  'jummah',
+  'shukrawar',
+  'shukravar',
+  'shaniwar',
+  'shanivar',
+  'hafte ko',
+  'itwar',
+  'itvaar',
+  'itwaar',
+  'raviwar',
+  'ravivar',
+];
+
+const MONTHS = [
+  // Urdu (Gregorian)
+  'جنوری',
+  'فروری',
+  'مارچ',
+  'اپریل',
+  'مئی',
+  'جون',
+  'جولائی',
+  'اگست',
+  'ستمبر',
+  'اکتوبر',
+  'نومبر',
+  'دسمبر',
+  // Islamic (Hijri)
+  'محرم',
+  'صفر',
+  'ربیع الاول',
+  'ربیع الثانی',
+  'جمادی الاول',
+  'جمادی الثانی',
+  'رجب',
+  'شعبان',
+  'رمضان',
+  'شوال',
+  'ذوالقعدہ',
+  'ذوالحجہ',
+  // Hindi (Gregorian)
+  'जनवरी',
+  'फ़रवरी',
+  'मार्च',
+  'अप्रैल',
+  'मई',
+  'जून',
+  'जुलाई',
+  'अगस्त',
+  'सितंबर',
+  'सितम्बर',
+  'अक्टूबर',
+  'नवंबर',
+  'नवम्बर',
+  'दिसंबर',
+  'दिसम्बर',
+  // Romanized Hijri
+  'muharram',
+  'safar',
+  'rajab',
+  'shaban',
+  'ramzan',
+  'ramadan',
+  'shawwal',
+  'zilhaj',
+  'zil hajj',
+];
+
+const STRONG_IMMEDIACY = [
+  // Urdu
+  'آج',
+  'آج ہی',
+  'کل تک',
+  'کل ہی',
+  'کل صبح',
+  'کل شام',
+  'پرسوں',
+  'فوراً',
+  'فوری طور پر',
+  'اسی وقت',
+  'ابھی کے ابھی',
+  'بلا تاخیر',
+  'بغیر تاخیر',
+  'بغیر کسی تاخیر',
+  'اسی ہفتے',
+  'اس ہفتے',
+  // Hindi
+  'आज',
+  'आज ही',
+  'कल',
+  'कल तक',
+  'परसों',
+  'तुरंत',
+  'फ़ौरन',
+  'अभी के अभी',
+  'इसी वक्त',
+  'इसी समय',
+  'बिना देर',
+  'बिना देरी',
+  'इसी हफ़्ते',
+  'इस हफ़्ते',
+  'इस सप्ताह',
+  'इसी सप्ताह',
+  // Romanized
+  'aaj',
+  'aaj hi',
+  'kal tak',
+  'kal hi',
+  'parson',
+  'parso',
+  'foran',
+  'fauran',
+  'turant',
+  'abhi ke abhi',
+  'isi waqt',
+  'bina der',
+  'bina deri',
+  'isi hafte',
+  'is hafte',
+];
+
+/** "until today" and "nowadays" — about the past or present, not a promise. */
+const PAST_TODAY = ['آج تک', 'آج کل', 'आज तक', 'आजकल', 'आज कल', 'aaj tak', 'aajkal', 'aaj kal'];
+
+const SOFT_IMMEDIACY = ['جلد', 'جلد ہی', 'जल्द', 'जल्द ही', 'jald', 'jald hi'];
+
+/** "haste" — جلد بازی / jald bazi contain the word "soon" but mean the opposite. */
+const SOFT_EXEMPT = ['جلد بازی', 'جلدبازی', 'jald bazi', 'jaldbazi', 'jald baazi'];
+
+const HEDGES = [
+  'شاید',
+  'ممکن',
+  'ممکن ہے',
+  'ہو سکتا',
+  'ہوسکتا',
+  'शायद',
+  'संभव',
+  'मुमकिन',
+  'हो सकता',
+  'shayad',
+  'mumkin',
+  'ho sakta',
+  'ho sakti',
+  'sambhav',
+];
+
+const DAY_WORDS = ['دن', 'دنوں', 'روز', 'دن میں', 'दिन', 'दिनों', 'din', 'dino', 'dinon'];
+const RANGE_WORDS = ['سے', 'से', 'se', 'to', '-', '–'];
+
+const WEEKDAY_RE = new RegExp(`${B_START}(?:${alt(WEEKDAYS)})${B_END}`, 'u');
+const MONTH_ALT = alt(MONTHS);
+const MONTH_DATE_RE = new RegExp(
+  `${B_START}(?:(?:${MONTH_ALT})\\s+(?:کی\\s+|की\\s+|ki\\s+)?\\d{1,2}|\\d{1,2}\\s+(?:${MONTH_ALT}))${B_END}`,
+  'u',
+);
+const DATE_SHAPE_RE = /(?<![\d])\d{1,4}[/-]\d{1,2}(?:[/-]\d{1,4})?(?![\d])/u;
+const STRONG_RE = new RegExp(`${B_START}(?:${alt(STRONG_IMMEDIACY)})${B_END}`, 'u');
+const PAST_TODAY_RE = new RegExp(`${B_START}(?:${alt(PAST_TODAY)})${B_END}`, 'gu');
+const SOFT_EXEMPT_RE = new RegExp(`${B_START}(?:${alt(SOFT_EXEMPT)})${B_END}`, 'gu');
+const SOFT_RE = new RegExp(`${B_START}(?:${alt(SOFT_IMMEDIACY)})${B_END}`, 'u');
+const HEDGE_RE = new RegExp(`${B_START}(?:${alt(HEDGES)})${B_END}`, 'u');
+const DAY_ALT = alt(DAY_WORDS);
+const DAY_RANGE_RE = new RegExp(
+  `(\\d+)\\s*(?:${alt(RANGE_WORDS)})\\s*(\\d+)\\s*(?:${DAY_ALT})${B_END}`,
+  'gu',
+);
+const DAY_COUNT_RE = new RegExp(`(\\d+)\\s*(?:${DAY_ALT})${B_END}`, 'gu');
+
+/** Normalized text with clause punctuation turned into spaces, so a word
+ *  directly before "۔", "،", "؟" or "।" still has a boundary after it. */
+function spaced(text: string): string {
+  return normalizeMultilingual(text).replace(new RegExp(CLAUSE_SPLIT.source, 'gu'), ' ');
+}
+
+/** A weekday, a month beside a day number, or a date-shaped token. */
+export function findMultilingualDate(text: string): string | null {
+  const n = spaced(text);
+  return (
+    WEEKDAY_RE.exec(n)?.[0] ?? MONTH_DATE_RE.exec(n)?.[0] ?? DATE_SHAPE_RE.exec(n)?.[0] ?? null
+  );
+}
+
+/** Strong immediacy, ignoring "until today". */
+export function findMultilingualStrongImmediacy(text: string): string | null {
+  const n = spaced(text).replace(PAST_TODAY_RE, ' ');
+  return STRONG_RE.exec(n)?.[0] ?? null;
+}
+
+/** "Soon" in a sentence that carries no hedge. */
+export function findMultilingualUnhedgedSoon(text: string): string | null {
+  for (const clause of normalizeMultilingual(text)
+    .replace(SOFT_EXEMPT_RE, ' ')
+    .split(/[.!?\u06D4\u061F\u0964\u0965]+/u)) {
+    const hit = SOFT_RE.exec(clause);
+    if (hit && !HEDGE_RE.test(clause)) {
+      return hit[0];
+    }
+  }
+  return null;
+}
+
+/** Every day count stated with an Urdu/Hindi/romanized day word, both ends of a range. */
+export function extractMultilingualDayCounts(text: string): number[] {
+  const n = spaced(text);
+  const out: number[] = [];
+  for (const m of n.matchAll(DAY_RANGE_RE)) {
+    out.push(Number(m[1]), Number(m[2]));
+  }
+  for (const m of n.matchAll(DAY_COUNT_RE)) {
+    out.push(Number(m[1]));
+  }
+  return out;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Planet names (Item 4A.1)                                                  */
+/* -------------------------------------------------------------------------- */
+/*
+ * Urdu, Hindi and romanized names for the nine planets, used only to find a
+ * planet the reading does not name. Ambiguous everyday words are excluded or
+ * narrowed: गुरु (teacher) only as "गुरु ग्रह"; मंगल also means "well-being",
+ * so "मंगल हो / मंगल कामना" are removed first; शुक्र also means "thank
+ * goodness", so "शुक्र है / शुक्र करें / शुक्र अदा" are removed first; راس
+ * appears in the idiom "راس آنا" (to suit), so only راہو and "راس التنین"
+ * count. The app's own name (شمس الاسرار / शम्स अल-असरार) is not the Sun.
+ */
+type PlanetId =
+  | 'Sun'
+  | 'Moon'
+  | 'Mars'
+  | 'Mercury'
+  | 'Jupiter'
+  | 'Venus'
+  | 'Saturn'
+  | 'Rahu'
+  | 'Ketu';
+
+const SCRIPT_PLANET_NAMES: Readonly<Record<PlanetId, readonly string[]>> = {
+  Sun: ['سورج', 'شمس', 'آفتاب', 'सूर्य', 'सूरज', 'suraj', 'sooraj', 'surya'],
+  Moon: [
+    'چاند',
+    'قمر',
+    'ماہتاب',
+    'चंद्र',
+    'चंद्रमा',
+    'चाँद',
+    'चांद',
+    'chand',
+    'chaand',
+    'chandra',
+    'chandrama',
+  ],
+  Mars: ['مریخ', 'मंगल', 'मंगल ग्रह', 'mangal', 'mangal grah'],
+  Mercury: ['عطارد', 'बुध', 'budh'],
+  Jupiter: ['مشتری', 'برہسپتی', 'बृहस्पति', 'गुरु ग्रह', 'brihaspati', 'guru grah'],
+  Venus: ['زہرہ', 'زہرا', 'शुक्र', 'शुक्र ग्रह', 'shukra'],
+  Saturn: ['زحل', 'शनि', 'शनिदेव', 'shani'],
+  Rahu: ['راہو', 'راس التنین', 'राहु', 'rahu'],
+  Ketu: ['کیتو', 'ذنب', 'ذنب التنین', 'केतु', 'ketu'],
+};
+
+const PLANET_NAME_EXEMPTIONS = [
+  'شمس الاسرار',
+  'शम्स अल-असरार',
+  'शम्स अल असरार',
+  'मंगल हो',
+  'मंगल कामना',
+  'मंगलमय',
+  'शुक्र है',
+  'शुक्र करें',
+  'शुक्र अदा',
+  'shukr hai',
+];
+const PLANET_EXEMPT_RE = new RegExp(`${B_START}(?:${alt(PLANET_NAME_EXEMPTIONS)})${B_END}`, 'gu');
+const PLANET_RES: ReadonlyArray<[PlanetId, RegExp]> = (
+  Object.entries(SCRIPT_PLANET_NAMES) as Array<[PlanetId, readonly string[]]>
+).map(([p, names]) => [p, new RegExp(`${B_START}(?:${alt(names)})${B_END}`, 'u')]);
+
+/** The first Urdu/Hindi/romanized name of a planet outside `allowed`, or null. */
+export function findDisallowedScriptPlanet(
+  text: string,
+  allowed: ReadonlySet<string>,
+): { planet: string; name: string } | null {
+  const n = spaced(text).replace(PLANET_EXEMPT_RE, ' ');
+  for (const [planet, re] of PLANET_RES) {
+    if (allowed.has(planet)) {
+      continue;
+    }
+    const m = re.exec(n);
+    if (m) {
+      return { planet, name: m[0] };
     }
   }
   return null;

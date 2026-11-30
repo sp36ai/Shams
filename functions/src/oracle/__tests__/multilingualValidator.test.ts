@@ -19,7 +19,12 @@ import { selectRemedyProtocol } from '../remedySelection';
 import { toBoundaryPlanetName } from '../../utils/planetBoundaryName';
 import { buildReadingContract, type ReadingContract } from '../readingContract';
 import { findOutcomeAssertion, validateNarration } from '../narrationValidator';
-import { normalizeMultilingual } from '../multilingualAssertions';
+import {
+  findDisallowedScriptPlanet,
+  findMultilingualDate,
+  findMultilingualStrongImmediacy,
+  normalizeMultilingual,
+} from '../multilingualAssertions';
 import type { NarrationFields } from '../responseComposer';
 
 type Outcome = ReadingContract['diagnosis']['outcome'];
@@ -254,5 +259,41 @@ describe('known limits (pinned): paraphrases without the explicit shapes pass', 
     ['UR (certainty via a different verb)', 'آپ کی نوکری یقیناً لگے گی۔'],
   ])('%s: %s', (_l, claim) => {
     expect(codes(NEGATIVE, claim).filter(c => c === 'VERDICT_CONTRADICTION')).toEqual([]);
+  });
+});
+
+describe('Item 4A.1: words with a second everyday meaning', () => {
+  const none: ReadonlySet<string> = new Set();
+  it.each([
+    ['मंगल as "well-being"', 'आपका मंगल हो।'],
+    ['मंगल as "auspicious"', 'मंगल कामना के साथ।'],
+    ['शुक्र as "thank goodness"', 'शुक्र है कि रास्ता खुला है।'],
+    ['गुरु as "teacher"', 'अपने गुरु से सलाह लें।'],
+    ['راس as "to suit"', 'یہ فیصلہ آپ کو راس آئے گا۔'],
+    ['the app name', 'شمس الاسرار آپ کے ساتھ ہے۔'],
+  ])('%s is not a planet', (_l, text) => {
+    expect(findDisallowedScriptPlanet(text, none)).toBeNull();
+  });
+
+  it.each([
+    ['मंगल', 'मंगल रुकावट डाल रहा है।', 'Mars'],
+    ['शुक्र', 'शुक्र ग्रह आपके साथ है।', 'Venus'],
+    ['गुरु ग्रह', 'गुरु ग्रह मदद करेगा।', 'Jupiter'],
+    ['راہو', 'راہو الجھن پیدا کر رہا ہے۔', 'Rahu'],
+  ])('%s is a planet when it means one', (_l, text, planet) => {
+    expect(findDisallowedScriptPlanet(text, none)?.planet).toBe(planet);
+  });
+
+  it.each([
+    ['ابھی نہیں (not yet)', 'ابھی نہیں، تھوڑا وقت لگے گا۔'],
+    ['अभी नहीं (not yet)', 'अभी नहीं, थोड़ा समय लगेगा।'],
+    ['آج تک (until today)', 'آج تک کچھ نہیں ہوا۔'],
+    ['आजकल (nowadays)', 'आजकल हालात मुश्किल हैं।'],
+    ['کل as "total"', 'کل ملا کر حالات بہتر ہیں۔'],
+    ['ہفتہ as "week"', 'ہر ہفتہ دعا کریں۔'],
+    ['پیر as "saint"', 'پیر صاحب کی دعا ساتھ ہے۔'],
+  ])('%s is not an immediacy or weekday claim', (_l, text) => {
+    expect(findMultilingualStrongImmediacy(text)).toBeNull();
+    expect(findMultilingualDate(text)).toBeNull();
   });
 });
