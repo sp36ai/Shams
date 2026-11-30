@@ -724,7 +724,15 @@ const SCRIPT_PLANET_NAMES: Readonly<Record<PlanetId, readonly string[]>> = {
   Ketu: ['کیتو', 'ذنب', 'ذنب التنین', 'केतु', 'ketu'],
 };
 
+/**
+ * Fixed time-of-day labels, not planetary claims (owner decision 2026-11-30):
+ * "sunrise" and "sunset" are time references, as English "sunrise" already
+ * is. Only these exact compounds are exempt; bare آفتاب stays flagged, and
+ * منزلِ قمر (lunar mansion) stays flagged pending a ruling.
+ */
+const SUN_TIME_LABELS = ['طلوعِ آفتاب', 'غروبِ آفتاب'];
 const PLANET_NAME_EXEMPTIONS = [
+  ...SUN_TIME_LABELS,
   'شمس الاسرار',
   'शम्स अल-असरार',
   'शम्स अल असरार',

@@ -297,3 +297,28 @@ describe('Item 4A.1: words with a second everyday meaning', () => {
     expect(findMultilingualDate(text)).toBeNull();
   });
 });
+
+describe('owner decision 2026-11-30: sunrise and sunset labels only', () => {
+  const noneAllowed: ReadonlySet<string> = new Set();
+
+  it.each([
+    ['طلوعِ آفتاب (sunrise)', 'طلوعِ آفتاب کے وقت دعا کریں۔'],
+    ['طلوع آفتاب without the izafat', 'طلوع آفتاب کے بعد صبر کریں۔'],
+    ['غروبِ آفتاب (sunset)', 'غروبِ آفتاب کے وقت ذکر کریں۔'],
+  ])('%s is a time label, not a planet', (_label, text) => {
+    expect(findDisallowedScriptPlanet(text, noneAllowed)).toBeNull();
+  });
+
+  it.each([
+    ['bare آفتاب as a planetary claim', 'آفتاب آپ کے حق میں ہے۔'],
+    ['bare آفتاب with a time word', 'صبح آفتاب آپ کے حق میں ہے۔'],
+    ['منزلِ قمر stays flagged', 'منزلِ قمر آپ کے سوال کا جواب دیتی ہے۔'],
+    ['bare قمر stays flagged', 'قمر آپ کے حق میں ہے۔'],
+  ])('%s is still flagged without the Sun or Moon allowed', (_label, text) => {
+    expect(findDisallowedScriptPlanet(text, noneAllowed)).not.toBeNull();
+  });
+
+  it('English sunrise was already not a planet, so the Urdu label now matches it', () => {
+    expect(codes(NEGATIVE, 'Sunrise brings a new start for this matter.')).toEqual([]);
+  });
+});
