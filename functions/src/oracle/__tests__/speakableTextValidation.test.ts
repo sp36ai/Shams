@@ -265,7 +265,9 @@ describe('PHASE 5H-R — composeWatchOracleResponse: the TTS artifact check is w
     const genuine: NarrationFields = {
       rkp_finding: 'The tenth house carries this matter, and the signs favour patience.',
       interpretation: 'This is not a denial, only a delay while things settle.',
-      recommended_approach: 'Hold steady and revisit this in the coming weeks.',
+      // Was "in the coming weeks": a week/month/year claim is rejected since the
+      // owner decision of 2026-11-30 (strict), so it is no longer genuine narration.
+      recommended_approach: 'Hold steady and revisit this a little later.',
       why_this_remedy: 'A grounding practice supports steadiness through the wait.',
       signature: 'The door opens slowly, but it opens.',
     };
@@ -849,8 +851,11 @@ describe('PHASE 5H-R2 — existing protections through the fixed TTS artifact', 
   it('the adjacency false-positive risk case: an unrelated number with no terminal punctuation before a genuine house claim → still ACCEPT', () => {
     expect(
       speakableValid(noneReversal, {
-        rkp_finding: 'This should resolve within about 3',
-        interpretation: `months, and house number ${noneReversal.judgment.targetHouse} governs this matter, as the chart shows.`,
+        // Was "within about 3" + "months, …": that now joins into a 3-month promise,
+        // rejected since the owner decision of 2026-11-30. Same shape — an unrelated
+        // number with no terminal punctuation before a genuine house claim.
+        rkp_finding: 'There are about 3',
+        interpretation: `paths here, and house number ${noneReversal.judgment.targetHouse} governs this matter, as the chart shows.`,
         recommended_approach: 'Move forward.',
         why_this_remedy: null,
         signature: 'S.',

@@ -20,6 +20,17 @@
  * result`, never `(contract) => contract`.
  */
 
+import {
+  extractMultilingualDayCounts,
+  findCertaintyAssertion,
+  findDisallowedScriptPlanet,
+  findDurationClaim,
+  findMultilingualDate,
+  findMultilingualStrongImmediacy,
+  findMultilingualUnhedgedSoon,
+  findNegativeAssertion,
+  findPositiveAssertion,
+} from './multilingualAssertions';
 import type { ReadingContract } from './readingContract';
 import type { NarrationFields } from './responseComposer';
 import { REMEDY_LIBRARY } from './remedyLibrary';
@@ -380,7 +391,9 @@ export function checkVerdictConsistency(
   const lower = text.toLowerCase();
 
   if (polarity !== 'positive') {
-    const hit = POSITIVE_ASSERTIONS.find(p => assertsPhrase(lower, p));
+    // English list first (unchanged), then Urdu/Hindi/romanized/mixed (Item 4A).
+    const hit =
+      POSITIVE_ASSERTIONS.find(p => assertsPhrase(lower, p)) ?? findPositiveAssertion(text)?.match;
     if (hit) {
       return {
         code: 'VERDICT_CONTRADICTION',
@@ -390,7 +403,8 @@ export function checkVerdictConsistency(
     }
   }
   if (polarity !== 'negative') {
-    const hit = NEGATIVE_ASSERTIONS.find(p => assertsPhrase(lower, p));
+    const hit =
+      NEGATIVE_ASSERTIONS.find(p => assertsPhrase(lower, p)) ?? findNegativeAssertion(text)?.match;
     if (hit) {
       return {
         code: 'VERDICT_CONTRADICTION',
@@ -415,6 +429,9 @@ export function findOutcomeAssertion(text: string): string | null {
   return (
     POSITIVE_ASSERTIONS.find(p => lower.includes(p)) ??
     NEGATIVE_ASSERTIONS.find(p => lower.includes(p)) ??
+    // Item 4A: Urdu/Hindi/romanized/mixed, after the unchanged English lists.
+    findPositiveAssertion(text)?.match ??
+    findNegativeAssertion(text)?.match ??
     null
   );
 }
@@ -582,6 +599,16 @@ export function checkTimingConsistency(
       detail: `narration names a specific calendar date/day ("${monthDateMatch?.[0] ?? weekdayHit ?? dateMatch?.[0]}"), which the engine never produces`,
     };
   }
+  // Item 4A.1: Urdu/Hindi/romanized weekdays, months beside a day number, and
+  // date shapes written in Urdu or Devanagari digits — after the English checks.
+  const scriptDate = findMultilingualDate(text);
+  if (scriptDate !== null) {
+    return {
+      code: 'TIMING_FABRICATION',
+      field,
+      detail: `narration names a specific calendar date/day ("${scriptDate}"), which the engine never produces`,
+    };
+  }
 
   const { timing, timingPosture } = contract.diagnosis;
 
@@ -605,10 +632,31 @@ export function checkTimingConsistency(
           detail: `asserted immediacy ("${softHit}") but timingPosture is ${timingPosture}`,
         };
       }
+    } // Item 4A.1: Urdu/Hindi/romanized, after the English lists.
+    const scriptHit = findMultilingualStrongImmediacy(text) ?? findMultilingualUnhedgedSoon(text);
+    if (scriptHit !== null) {
+      return {
+        code: 'TIMING_ALTERATION',
+        field,
+        detail: `asserted immediacy ("${scriptHit}") but timingPosture is ${timingPosture}`,
+      };
     }
   }
 
-  const dayCounts = extractDayCounts(text);
+  // Owner decision 2026-11-30 (strict): the engine gives timing only in days,
+  // so a future week / month / year claim is never supported — in any
+  // language, English included, even when it would convert into the window.
+  const durationClaim = findDurationClaim(text);
+  if (durationClaim !== null) {
+    return {
+      code: timing === null ? 'TIMING_FABRICATION' : 'TIMING_ALTERATION',
+      field,
+      detail: `narration states a duration in weeks/months/years ("${durationClaim}"); the engine gives timing only in days${timing === null ? ' and established none' : ''}`,
+    };
+  }
+
+  // Item 4A.1: also Urdu/Hindi/romanized day words, any script's digits, and ranges.
+  const dayCounts = [...extractDayCounts(text), ...extractMultilingualDayCounts(text)];
   if (dayCounts.length > 0) {
     if (timing === null) {
       return {
@@ -795,6 +843,19 @@ export function checkCelestialEntities(
         detail: `narration names "${name}", not present in this reading's celestialEntities allow-list`,
       };
     }
+  }
+  // Item 4A.1: Urdu/Hindi/romanized planet names. A planet is allowed when
+  // any of its English/Arabic names is.
+  const allowedPlanets = new Set(
+    ALL_PLANETS.filter(p => PLANET_ALIASES[p].some(a => allowed.has(a.toLowerCase()))),
+  );
+  const scriptPlanet = findDisallowedScriptPlanet(rawText, allowedPlanets);
+  if (scriptPlanet !== null) {
+    return {
+      code: 'UNAUTHORIZED_CELESTIAL_ENTITY',
+      field,
+      detail: `narration names "${scriptPlanet.name}" (${scriptPlanet.planet}), not present in this reading's celestialEntities allow-list`,
+    };
   }
   return null;
 }
@@ -1378,7 +1439,9 @@ export function checkUnsupportedCertainty(
   const lowConfidence = confidence < 0.8; // below the engine's own HIGH threshold
   if (polarity === 'neutral' || lowConfidence) {
     const lower = text.toLowerCase();
-    const hit = CERTAINTY_PHRASES.find(p => lower.includes(p));
+    // English list first (unchanged), then Urdu/Hindi/romanized/mixed (Item 4A).
+    const hit =
+      CERTAINTY_PHRASES.find(p => lower.includes(p)) ?? findCertaintyAssertion(text)?.match;
     if (hit) {
       return {
         code: 'UNSUPPORTED_CERTAINTY',
