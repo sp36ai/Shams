@@ -76,6 +76,7 @@ import type { WatchOracleComposition, NarrationFields } from './responseComposer
 import { findOutcomeAssertion, validateNarration } from './narrationValidator';
 import type { ReadingContract } from './readingContract';
 import type { LangCode } from '../types';
+import { SPEC_VERDICT_LABEL } from './verdictLabel';
 
 /**
  * Bounded well below the 40s synthesis budget: a discussion reply is short
@@ -246,6 +247,21 @@ function formatTimingPosture(oracle: WatchOracleComposition | null): string {
  *
  * Exported for direct testing.
  */
+/**
+ * The verdict line of the brief. A reading that carries its stored spec label
+ * (Yes / Delayed Yes / Mixed / No — written at reading time by verdictLabel.ts)
+ * shows that label, exactly as stored: nothing is recomputed or re-derived
+ * here, so a follow-up can only repeat the verdict the seeker was given. A
+ * reading cast before the label existed, or one whose stored label is not one
+ * of the four, keeps its legacy history verdict rather than having one made up.
+ */
+export function verdictLineFor(grounding: ReadingGrounding): string {
+  const stored = grounding.oracle?.verdictLabel?.label;
+  return stored !== undefined && Object.values(SPEC_VERDICT_LABEL).includes(stored)
+    ? stored
+    : grounding.verdict;
+}
+
 function buildReadingBlock(grounding: ReadingGrounding): string {
   const { oracle } = grounding;
 
@@ -276,7 +292,7 @@ ${oracle.narration.why_this_remedy ? `  Why these:      ${oracle.narration.why_t
   <<<${sanitizeQuestion(grounding.question)}>>>
 
   Cast at:            ${grounding.computedAt}
-  Verdict:            ${grounding.verdict}
+  Verdict:            ${verdictLineFor(grounding)}
   Confidence:         ${grounding.confidence.toFixed(2)}
   Outcome:            ${oracle?.diagnosis.outcome ?? 'not recorded'}
   Primary pattern:    ${oracle?.diagnosis.primaryPattern ?? 'not recorded'}
