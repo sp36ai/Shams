@@ -37,8 +37,8 @@ const OUTCOME_ANSWER: Readonly<Record<Outcome, string>> = Object.freeze({
   UNCERTAIN: 'Mixed: the chart has not settled on this yet, and the signs point both ways.',
   CONDITIONAL: 'Mixed: there is a way through this, though something needs to ease first.',
   PREMATURE: 'A delayed yes: the matter is sound, but its time has not come yet.',
-  ESCALATING: 'Yes, this is gathering strength.',
-  DECLINING: 'A delayed yes, though the opening in this matter is narrowing, so go carefully.',
+  ESCALATING: 'Mixed: this is gathering strength, but it has not completed yet.',
+  DECLINING: 'Mixed: the opening in this matter is narrowing, so go carefully.',
 });
 
 /** What the outcome means for the seeker's decision. */

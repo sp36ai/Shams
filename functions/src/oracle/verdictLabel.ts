@@ -34,16 +34,17 @@ export const SPEC_VERDICT_LABEL: Readonly<Record<SpecVerdict, string>> = Object.
  * Approved mapping, outcome → verdict.
  *   - CONDITIONAL is Mixed: a positive state with something standing in the
  *     way helps and blocks at once.
- *   - DECLINING (a retrograde ruler) is Delayed Yes: a retrograde ruler is one
- *     of the locked delay causes.
- *   - ESCALATING (matter in motion, not yet complete) is Yes.
+ *   - ESCALATING and DECLINING are Mixed (owner decision, 3 Dec 2026): a matter
+ *     gaining or losing strength is not a settled outcome, so neither is
+ *     presented as a Yes or a Delayed Yes. Only the engine's own FAVOURABLE
+ *     outcome is a plain Yes. Revising this needs a new owner decision.
  */
 const OUTCOME_VERDICT: Readonly<Record<RkpOutcome, SpecVerdict>> = Object.freeze({
   FAVOURABLE: 'YES',
-  ESCALATING: 'YES',
+  ESCALATING: 'MIXED',
   DELAYED: 'DELAYED_YES',
   PREMATURE: 'DELAYED_YES',
-  DECLINING: 'DELAYED_YES',
+  DECLINING: 'MIXED',
   CONDITIONAL: 'MIXED',
   UNCERTAIN: 'MIXED',
   UNFAVOURABLE: 'NO',

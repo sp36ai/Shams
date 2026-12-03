@@ -5,10 +5,10 @@ import { SPEC_VERDICT_LABEL, toVerdictLabel, type SpecVerdict } from '../verdict
 
 const APPROVED: Readonly<Record<RkpOutcome, SpecVerdict>> = {
   FAVOURABLE: 'YES',
-  ESCALATING: 'YES',
+  ESCALATING: 'MIXED',
   DELAYED: 'DELAYED_YES',
   PREMATURE: 'DELAYED_YES',
-  DECLINING: 'DELAYED_YES',
+  DECLINING: 'MIXED',
   CONDITIONAL: 'MIXED',
   UNCERTAIN: 'MIXED',
   UNFAVOURABLE: 'NO',
