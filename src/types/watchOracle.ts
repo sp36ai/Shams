@@ -57,6 +57,8 @@ export interface OracleQuotation {
   readonly id: string;
   readonly arabic: string;
   readonly translation: string;
+  /** Translator or edition, shown with the source so the text can be checked. */
+  readonly translatorOrEdition: string;
   readonly reference: string;
 }
 

@@ -97,7 +97,7 @@ describe('signature and spiritual guidance', () => {
     expect(selectGuidance('STANDARD', 'career', 'NO')?.divineName).toEqual(DIVINE_NAMES.RAZZAQ);
     expect(selectGuidance('STANDARD', 'travel', 'YES')?.divineName).toEqual(DIVINE_NAMES.HAFIZ);
     expect(selectGuidance('STANDARD', 'career', 'DELAYED_YES')?.divineName).toEqual(DIVINE_NAMES.SABUR);
-    expect(selectGuidance('STANDARD', 'legal', 'YES')?.divineName).toBeNull();
+    expect(selectGuidance('STANDARD', 'legal', 'YES')?.divineName).toEqual(DIVINE_NAMES.HAKAM);
     expect(selectGuidance('QUICK', 'career', 'YES')).toBeNull();
   });
 

@@ -366,15 +366,20 @@ const RemedyProtocolCard: React.FC<RemedyProtocolCardProps> = ({
           <Text style={[typography('caption'), { color: colors.textMuted }]}>
             {composition.spiritualGuidance.divineName.meaning}
           </Text>
-          {composition.spiritualGuidance.verse != null && (
-            <Text style={[typography('caption'), { color: colors.textMuted, marginTop: 6 }]}>
-              {`${composition.spiritualGuidance.verse.translation} (${composition.spiritualGuidance.verse.reference})`}
-            </Text>
-          )}
-          {composition.spiritualGuidance.dua != null && (
-            <Text style={[typography('caption'), { color: colors.textMuted, marginTop: 6 }]}>
-              {`${composition.spiritualGuidance.dua.translation} (${composition.spiritualGuidance.dua.reference})`}
-            </Text>
+          {[composition.spiritualGuidance.verse, composition.spiritualGuidance.dua].map(q =>
+            q == null ? null : (
+              <View key={q.id} style={{ marginTop: 8 }} testID={`quotation-${q.id}`}>
+                <Text style={[typography('body'), { color: colors.text, textAlign: 'right' }]}>
+                  {q.arabic}
+                </Text>
+                <Text style={[typography('caption'), { color: colors.textMuted, marginTop: 4 }]}>
+                  {q.translation}
+                </Text>
+                <Text style={[typography('caption'), { color: colors.textFaint, marginTop: 2 }]}>
+                  {`${q.reference} · ${q.translatorOrEdition}`}
+                </Text>
+              </View>
+            ),
           )}
         </View>
       )}

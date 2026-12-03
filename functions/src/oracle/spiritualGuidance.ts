@@ -1,25 +1,35 @@
 /**
- * spiritualGuidance.ts — the Divine Name, chosen by code (spec v1.1 §5).
+ * spiritualGuidance.ts — the Divine Name and any verse or Dua, chosen by code
+ * (spec v1.1 §5).
  * --------------------------------------------------------------------------
  * The model never chooses or writes spiritual content. A Divine Name is picked
- * here by problem type from a fixed table and attached to the composition for
- * the app to show verbatim, exactly like the remedy protocol.
+ * here by problem type from a fixed table, and a verse or Dua is picked from the
+ * owner-supplied library (spiritualLibrary.ts) by problem group and verdict.
+ * Both are attached to the composition for the app to show verbatim.
  *
- * VERSES AND DUAS ARE NOT INCLUDED, ON PURPOSE. The spec requires an
- * owner-approved list (source and translation). None exists yet, so `verse`
- * and `dua` are always null and the app shows nothing for them. Nothing is
- * generated, paraphrased or guessed. Adding entries later means extending
- * VERIFIED_VERSES / VERIFIED_DUAS below; selectGuidance() then returns them.
+ * Only library entries marked `verified: true` are served. The owner's starter
+ * list ships entirely unverified pending their text-level review, so `verse`
+ * and `dua` stay null until entries are flipped. Nothing is generated.
  *
- * ASSUMPTIONS the owner should confirm (the spec's table is by problem type;
- * mapping the engine's question types onto it is mine):
+ * ASSUMPTIONS the owner should confirm:
  *   - A Delayed Yes is always Yā Ṣabūr (patience / delay).
- *   - legal has NO Name until the owner lists the justice/court Names.
+ *   - legal uses Al-Ḥakam (owner's recommendation). Al-Ḥaqq is a second legal
+ *     Name the owner supports but the card shows one; Al-ʿAdl is held for the
+ *     owner's theological review and is not used.
+ *   - Question types outside the owner's six problem groups fall under
+ *     "personal hardship" (see PROBLEM_GROUP_BY_QUESTION_TYPE).
  */
 
 import type { QuestionType } from '../engine/kp/rules/houseMatrix';
 import type { SpecVerdict } from './verdictLabel';
 import { carriesSpiritualGuidance, type ReadingDepth } from './readingDepth';
+import {
+  LIBRARY_ENTRIES,
+  PROBLEM_GROUP_BY_QUESTION_TYPE,
+  VERDICT_GUIDANCE_MAP,
+  validateEntry,
+  type LibraryEntry,
+} from './spiritualLibrary';
 
 export interface DivineName {
   readonly id: string;
@@ -35,6 +45,12 @@ export const DIVINE_NAMES = Object.freeze({
   HADI: { id: 'hadi', transliteration: 'Yā Hādī', arabic: 'يا هادي', meaning: 'The Guide' },
   SABUR: { id: 'sabur', transliteration: 'Yā Ṣabūr', arabic: 'يا صبور', meaning: 'The Patient' },
   LATIF: { id: 'latif', transliteration: 'Yā Laṭīf', arabic: 'يا لطيف', meaning: 'The Gentle, the Subtle' },
+  HAKAM: {
+    id: 'hakam',
+    transliteration: 'Al-Ḥakam',
+    arabic: 'الْحَكَمُ',
+    meaning: 'The Judge, the One Who Decides',
+  },
 } satisfies Record<string, DivineName>);
 
 const NAME_BY_QUESTION_TYPE: Readonly<Record<QuestionType, DivineName | null>> = Object.freeze({
@@ -51,18 +67,33 @@ const NAME_BY_QUESTION_TYPE: Readonly<Record<QuestionType, DivineName | null>> =
   lostitem: DIVINE_NAMES.HADI,
   spiritual: DIVINE_NAMES.HADI,
   general: DIVINE_NAMES.HADI,
-  legal: null, // owner to list the justice / court Names
+  legal: DIVINE_NAMES.HAKAM,
 });
 
-/** An owner-verified quotation. Empty until the owner supplies the list. */
+/** A library entry as the app receives it. Always owner-verified. */
 export interface VerifiedQuotation {
   readonly id: string;
   readonly arabic: string;
   readonly translation: string;
+  readonly translatorOrEdition: string;
   readonly reference: string;
 }
-export const VERIFIED_VERSES: readonly VerifiedQuotation[] = Object.freeze([]);
-export const VERIFIED_DUAS: readonly VerifiedQuotation[] = Object.freeze([]);
+
+/** Kept for callers that read the lists; both are filtered to verified entries. */
+export const VERIFIED_VERSES: readonly VerifiedQuotation[] = toQuotations(LIBRARY_ENTRIES, 'verse');
+export const VERIFIED_DUAS: readonly VerifiedQuotation[] = toQuotations(LIBRARY_ENTRIES, 'dua');
+
+function toQuotations(entries: readonly LibraryEntry[], kind: 'verse' | 'dua'): VerifiedQuotation[] {
+  return entries
+    .filter(e => e.kind === kind && e.verified && validateEntry(e).length === 0)
+    .map(e => ({
+      id: e.id,
+      arabic: e.arabic,
+      translation: e.translation,
+      translatorOrEdition: e.translatorOrEdition,
+      reference: e.source.reference,
+    }));
+}
 
 export interface SpiritualGuidance {
   readonly divineName: DivineName | null;
@@ -75,11 +106,20 @@ export function selectGuidance(
   depth: ReadingDepth,
   questionType: QuestionType,
   verdict: SpecVerdict,
+  library: readonly LibraryEntry[] = LIBRARY_ENTRIES,
 ): SpiritualGuidance | null {
   if (!carriesSpiritualGuidance(depth)) {
     return null;
   }
   const divineName =
     verdict === 'DELAYED_YES' ? DIVINE_NAMES.SABUR : (NAME_BY_QUESTION_TYPE[questionType] ?? null);
-  return Object.freeze({ divineName, verse: VERIFIED_VERSES[0] ?? null, dua: VERIFIED_DUAS[0] ?? null });
+
+  const ids = VERDICT_GUIDANCE_MAP[PROBLEM_GROUP_BY_QUESTION_TYPE[questionType]][verdict];
+  const served = ids
+    .map(id => library.find(e => e.id === id))
+    .filter((e): e is LibraryEntry => e !== undefined && e.verified && validateEntry(e).length === 0);
+  const verse = toQuotations(served, 'verse')[0] ?? null;
+  const dua = toQuotations(served, 'dua')[0] ?? null;
+
+  return Object.freeze({ divineName, verse, dua });
 }
