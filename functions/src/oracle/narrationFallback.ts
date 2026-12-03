@@ -32,13 +32,13 @@ type Posture = ReadingContract['diagnosis']['timingPosture'];
 const OUTCOME_ANSWER: Readonly<Record<Outcome, string>> = Object.freeze({
   FAVOURABLE: 'Yes, the way is open for this.',
   UNFAVOURABLE:
-    'This does not look likely in its present form, and I would rather tell you gently than give you false hope.',
-  DELAYED: 'Not yet. This can still come, but later than you hoped.',
-  UNCERTAIN: 'The chart has not settled on this yet. The signal is mixed.',
-  CONDITIONAL: 'There is a way through this, though something needs to ease first.',
-  PREMATURE: 'The matter is sound, but its time has not come yet.',
-  ESCALATING: 'This is gathering strength.',
-  DECLINING: 'The opening in this matter is narrowing.',
+    'No, not in its present form. This does not look likely, and I would rather tell you gently than give you false hope.',
+  DELAYED: 'A delayed yes: this can still come, but later than you hoped.',
+  UNCERTAIN: 'Mixed: the chart has not settled on this yet, and the signs point both ways.',
+  CONDITIONAL: 'Mixed: there is a way through this, though something needs to ease first.',
+  PREMATURE: 'A delayed yes: the matter is sound, but its time has not come yet.',
+  ESCALATING: 'Yes, this is gathering strength.',
+  DECLINING: 'A delayed yes, though the opening in this matter is narrowing, so go carefully.',
 });
 
 /** What the outcome means for the seeker's decision. */

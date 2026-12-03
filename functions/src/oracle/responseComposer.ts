@@ -58,6 +58,7 @@ import {
 import { toNarrationContext, type NarrationContext } from './narrationContext';
 import { validateNarration } from './narrationValidator';
 import { buildDeterministicFallbackNarration } from './narrationFallback';
+import { toVerdictLabel, verdictWordInOpening, type VerdictLabel } from './verdictLabel';
 
 // Raised from 25s — Claude Opus 5 thinks by default, so synthesis is slower
 // than it was on the non-thinking Opus 4.1. askWatchOracle runs under
@@ -133,6 +134,13 @@ export interface WatchOracleComposition {
    * SuggestedQuestionsRow.tsx).
    */
   readonly suggestedQuestions: readonly string[];
+  /**
+   * The spec verdict (Yes / Delayed Yes / Mixed / No) and strength, derived
+   * from the settled outcome by verdictLabel.ts. Additive and presentational:
+   * it relabels the engine's outcome and changes no other field. Optional
+   * because readings stored before it existed do not carry it.
+   */
+  readonly verdictLabel?: VerdictLabel;
   readonly diagnosis: {
     readonly outcome: string;
     readonly primaryPattern: string;
@@ -305,7 +313,10 @@ function buildUserPrompt(ctx: NarrationContext): string {
       : '';
 
   return `
-${questionBlock}RKP DIAGNOSIS (settled — explain, do not revise)
+${questionBlock}VERDICT (settled — say this verdict word in your first two sentences)
+  ${ctx.verdict.label} (${ctx.verdict.strength.toLowerCase()} strength)
+
+RKP DIAGNOSIS (settled — explain, do not revise)
   Outcome:            ${diagnosis.outcome}
   Primary pattern:    ${diagnosis.primaryPattern}
   Secondary patterns: ${diagnosis.secondaryPatterns.join(', ') || 'none'}
@@ -517,6 +528,17 @@ export async function composeWatchOracleResponse(
         fallbackUsed: true,
       });
       narration = buildDeterministicFallbackNarration(contract);
+    } else {
+      // Spec §3: the verdict word belongs in the first two lines. Logged, not
+      // enforced: a live check must show how often the model omits it before
+      // a miss is allowed to demote a valid reading to the fallback.
+      const label = toVerdictLabel(diagnosis.outcome, verdict.confidence);
+      if (!verdictWordInOpening(label.verdict, drafted.rkp_finding)) {
+        logger.warn('watch oracle narration omitted the verdict word', {
+          readingId: contract.provenance.readingId,
+          verdict: label.verdict,
+        });
+      }
     }
   }
 
@@ -533,6 +555,7 @@ export async function composeWatchOracleResponse(
     speakableText,
     brandSeal: ORACLE_BRAND_SEAL,
     suggestedQuestions: selectSuggestedQuestions(diagnosis),
+    verdictLabel: toVerdictLabel(diagnosis.outcome, verdict.confidence),
     ...base,
     contractFingerprint: computeContractFingerprint(contract),
   });

@@ -76,3 +76,25 @@ export function toVerdictLabel(outcome: RkpOutcome, confidence: Confidence): Ver
   const strength = outcome === 'UNCERTAIN' ? 'WEAK' : CONFIDENCE_STRENGTH[confidence];
   return Object.freeze({ verdict, label: SPEC_VERDICT_LABEL[verdict], strength });
 }
+
+/**
+ * How each verdict reads when spoken in the opening. "Delayed Yes" is matched
+ * before "Yes" can: a delayed yes must be said as one, never as a plain yes.
+ */
+const VERDICT_WORD: Readonly<Record<SpecVerdict, RegExp>> = Object.freeze({
+  YES: /\byes\b/i,
+  DELAYED_YES: /\bdelayed yes\b/i,
+  MIXED: /\bmixed\b/i,
+  NO: /\bno\b/i,
+});
+
+/** The first two sentences of `text` — "the first two lines" of spec §3. */
+function firstTwoSentences(text: string): string {
+  const parts = text.match(/[^.!?…]+[.!?…]*/g) ?? [text];
+  return parts.slice(0, 2).join(' ');
+}
+
+/** Whether the seeker is told the verdict word within the first two sentences. */
+export function verdictWordInOpening(verdict: SpecVerdict, text: string): boolean {
+  return VERDICT_WORD[verdict].test(firstTwoSentences(text));
+}
