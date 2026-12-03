@@ -565,6 +565,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
             <VerdictSeal
               verdict={reading.verdict}
               diagnosis={reading.oracle?.diagnosis}
+              verdictLabel={reading.oracle?.verdictLabel?.label}
               reveal={isFreshVerdict(message.createdAt)}
             />
             {reading.oracle !== undefined && (

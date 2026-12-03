@@ -83,6 +83,17 @@ export interface WatchOracleComposition {
    * as brandSeal.
    */
   readonly suggestedQuestions?: readonly string[];
+  /**
+   * The spec verdict — exactly one of Yes, Delayed Yes, Mixed, No — and its
+   * strength, derived server-side from the settled outcome
+   * (functions/src/oracle/verdictLabel.ts). Optional: readings cast before it
+   * existed do not carry it, and the client never derives one itself.
+   */
+  readonly verdictLabel?: {
+    readonly verdict: 'YES' | 'DELAYED_YES' | 'MIXED' | 'NO';
+    readonly label: string;
+    readonly strength: 'STRONG' | 'MODERATE' | 'WEAK';
+  };
   readonly diagnosis: {
     readonly outcome: RkpOutcome;
     readonly primaryPattern: ImbalancePattern;

@@ -57,6 +57,11 @@ export function buildShareText(thread: ReadingThread, appName = 'SHAMS AL-ASRĀR
 
   lines.push('', RULE, '', 'THE QUESTION', '', thread.question);
 
+  const verdictLabel = reading?.oracle?.verdictLabel?.label;
+  if (verdictLabel !== undefined && verdictLabel.length > 0) {
+    lines.push('', RULE, '', 'THE VERDICT', '', verdictLabel);
+  }
+
   if (narration !== null) {
     lines.push('', RULE, '', 'THE READING', '', narration.rkp_finding);
     lines.push('', RULE, '', 'THE INDICATION', '', narration.interpretation);
