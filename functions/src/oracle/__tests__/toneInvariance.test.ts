@@ -50,9 +50,12 @@ async function baseContract(prose?: unknown): Promise<ReadingContract> {
       Promise.resolve(
         prose === undefined
           ? new Response('x', { status: 500 })
-          : new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(prose) }] }), {
-              status: 200,
-            }),
+          : new Response(
+              JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(prose) }] }),
+              {
+                status: 200,
+              },
+            ),
       ),
     ),
   );
@@ -98,7 +101,9 @@ describe('softened fallback keeps every judgment field and drops blunt phrasing'
         } as unknown as ReadingContract;
         const before = JSON.stringify(contract);
         const n = buildDeterministicFallbackNarration(contract);
-        const all = [n.rkp_finding, n.interpretation, n.recommended_approach, n.signature].join(' ');
+        const all = [n.rkp_finding, n.interpretation, n.recommended_approach, n.signature].join(
+          ' ',
+        );
         const label = `${outcome}/${timingPosture}`;
 
         expect(JSON.stringify(contract), label).toBe(before); // contract untouched
@@ -129,8 +134,10 @@ describe('gentler model prose still passes the narration validator', () => {
     const gentle = {
       rkp_finding:
         'This does not look likely in its present form, and I would rather tell you gently than give you false hope.',
-      interpretation: 'This is where the matter stands now, not a verdict on you. Pressing harder is unlikely to help.',
-      recommended_approach: 'Strengthen your position and keep other doors open while the weeks pass.',
+      interpretation:
+        'This is where the matter stands now, not a verdict on you. Pressing harder is unlikely to help.',
+      recommended_approach:
+        'Strengthen your position and keep other doors open while the weeks pass.',
       why_this_remedy: 'What is counselled is calm, careful effort rather than force.',
       signature: 'May the right door open in its time.',
     };
@@ -138,9 +145,12 @@ describe('gentler model prose still passes the narration validator', () => {
       'fetch',
       vi.fn(() =>
         Promise.resolve(
-          new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(gentle) }] }), {
-            status: 200,
-          }),
+          new Response(
+            JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(gentle) }] }),
+            {
+              status: 200,
+            },
+          ),
         ),
       ),
     );

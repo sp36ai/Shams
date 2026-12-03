@@ -42,9 +42,12 @@ async function compose(prose?: unknown) {
     Promise.resolve(
       prose === undefined
         ? new Response('x', { status: 500 })
-        : new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(prose) }] }), {
-            status: 200,
-          }),
+        : new Response(
+            JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(prose) }] }),
+            {
+              status: 200,
+            },
+          ),
     ),
   );
   vi.stubGlobal('fetch', fetchMock);
@@ -64,7 +67,9 @@ afterEach(() => {
 describe('verdictWordInOpening', () => {
   it('finds each verdict word in the first two sentences', () => {
     expect(verdictWordInOpening('YES', 'Yes, the way is open.')).toBe(true);
-    expect(verdictWordInOpening('DELAYED_YES', 'This is a delayed yes: it comes later.')).toBe(true);
+    expect(verdictWordInOpening('DELAYED_YES', 'This is a delayed yes: it comes later.')).toBe(
+      true,
+    );
     expect(verdictWordInOpening('MIXED', 'The signs are clear. Mixed, in truth.')).toBe(true);
     expect(verdictWordInOpening('NO', 'No, not in its present form.')).toBe(true);
   });
@@ -82,8 +87,14 @@ describe('fallback narration states the verdict word', () => {
   it('opens with the verdict for every outcome', async () => {
     const { contract } = await compose();
     const outcomes: RkpOutcome[] = [
-      'FAVOURABLE', 'UNFAVOURABLE', 'DELAYED', 'UNCERTAIN',
-      'CONDITIONAL', 'PREMATURE', 'ESCALATING', 'DECLINING',
+      'FAVOURABLE',
+      'UNFAVOURABLE',
+      'DELAYED',
+      'UNCERTAIN',
+      'CONDITIONAL',
+      'PREMATURE',
+      'ESCALATING',
+      'DECLINING',
     ];
     for (const outcome of outcomes) {
       const c = {
@@ -107,7 +118,10 @@ describe('composition wiring', () => {
       why_this_remedy: null,
       signature: 'Steady.',
     });
-    const expected = toVerdictLabel(a.composition.diagnosis.outcome as RkpOutcome, verdictFor().confidence);
+    const expected = toVerdictLabel(
+      a.composition.diagnosis.outcome as RkpOutcome,
+      verdictFor().confidence,
+    );
     expect(a.composition.verdictLabel).toEqual(expected);
     expect(b.composition.verdictLabel).toEqual(expected);
   });
@@ -115,7 +129,8 @@ describe('composition wiring', () => {
   it('tells the model the settled verdict in its brief', async () => {
     const { fetchMock, composition } = await compose();
     const init = (fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1];
-    const brief = JSON.parse(init.body).messages[0].content as string;
+    const body = JSON.parse(init.body) as { messages: Array<{ content: string }> };
+    const brief = body.messages[0]?.content ?? '';
     expect(brief).toContain('VERDICT (settled');
     expect(brief).toContain(composition.verdictLabel!.label);
   });
