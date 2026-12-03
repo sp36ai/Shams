@@ -31,25 +31,27 @@ type Posture = ReadingContract['diagnosis']['timingPosture'];
 /** The answer, first, in plain words. */
 const OUTCOME_ANSWER: Readonly<Record<Outcome, string>> = Object.freeze({
   FAVOURABLE: 'Yes, the way is open for this.',
-  UNFAVOURABLE: 'Not as things stand. The chart does not support this in its present form.',
+  UNFAVOURABLE:
+    'This does not look likely in its present form, and I would rather tell you gently than give you false hope.',
   DELAYED: 'Not yet. This can still come, but later than you hoped.',
   UNCERTAIN: 'The chart has not settled on this yet. The signal is mixed.',
-  CONDITIONAL: 'Yes, but only once something gives way first.',
+  CONDITIONAL: 'There is a way through this, though something needs to ease first.',
   PREMATURE: 'The matter is sound, but its time has not come yet.',
   ESCALATING: 'This is gathering strength.',
-  DECLINING: 'The opening in this matter is fading.',
+  DECLINING: 'The opening in this matter is narrowing.',
 });
 
 /** What the outcome means for the seeker's decision. */
 const OUTCOME_MEANING: Readonly<Record<Outcome, string>> = Object.freeze({
   FAVOURABLE: 'Nothing in the reading is holding this back.',
-  UNFAVOURABLE: 'Pushing harder now is unlikely to change it.',
+  UNFAVOURABLE:
+    'Pressing harder now is unlikely to help, so put your energy into strengthening your position and keeping other doors open.',
   DELAYED: 'This is a delay, not a refusal. Do not read the wait as a no.',
   UNCERTAIN: 'It is worth asking again later, once things have moved.',
-  CONDITIONAL: 'The matter can stand, but not until that condition is met.',
+  CONDITIONAL: 'This is patience, not refusal. The matter can stand once that eases.',
   PREMATURE: 'This is about timing, not about the matter itself.',
   ESCALATING: 'What you put into it now is likely to build.',
-  DECLINING: 'If you act, act on what is already in front of you.',
+  DECLINING: 'If you act, act calmly on what is already in front of you.',
 });
 
 const PATTERN_LABEL: Readonly<Record<Pattern, string>> = Object.freeze({
@@ -69,27 +71,28 @@ const PATTERN_LABEL: Readonly<Record<Pattern, string>> = Object.freeze({
 const POSTURE_ADVICE: Readonly<Record<Posture, string>> = Object.freeze({
   ACT_NOW: 'Act on this while the way is open.',
   ACT_SOON: 'A near window is open. Act within it.',
-  WAIT: 'Hold back for now, and do not force the next step.',
-  WAIT_LONG: 'This needs a longer wait before it settles. Keep every step reversible.',
+  WAIT: 'Take your time for now, and let the next step come without forcing it.',
+  WAIT_LONG:
+    'This needs a longer season before it settles. Be gentle with yourself, and keep every step reversible.',
   UNKNOWN: 'The reading gives no clear timing here, so move carefully.',
 });
 
 const OUTCOME_SIGNATURE: Readonly<Record<Outcome, string>> = Object.freeze({
-  FAVOURABLE: 'A good door. Walk through it.',
-  UNFAVOURABLE: 'Not this door, not now.',
+  FAVOURABLE: 'Go forward with confidence.',
+  UNFAVOURABLE: 'May what is meant for you reach you in good time.',
   DELAYED: 'Slow, but not closed.',
-  UNCERTAIN: 'Ask again when the water has settled.',
-  CONDITIONAL: 'Open, once the knot is loosened.',
-  PREMATURE: 'Right matter, early hour.',
+  UNCERTAIN: 'Ask again when things have settled.',
+  CONDITIONAL: 'Steady steps. It is moving.',
+  PREMATURE: 'A sound matter, with its time still to come.',
   ESCALATING: 'It is building.',
-  DECLINING: 'Take what is in reach.',
+  DECLINING: 'Take what is within reach, with a calm heart.',
 });
 
 function finding(diagnosis: ReadingContract['diagnosis']): string {
   const agent = agentGlossedName(diagnosis.obstructingAgent);
   return agent === null
     ? OUTCOME_ANSWER[diagnosis.outcome]
-    : `${OUTCOME_ANSWER[diagnosis.outcome]} ${agent}, is what holds it back.`;
+    : `${OUTCOME_ANSWER[diagnosis.outcome]} ${agent}, is weighing on it.`;
 }
 
 /** At most the two leading patterns: the reading's character, not its audit trail. */
