@@ -80,7 +80,10 @@ export const LIBRARY_ENTRIES: readonly LibraryEntry[] = Object.freeze([
     translation:
       '“There is no deity except You; exalted are You. Indeed, I have been of the wrongdoers.”',
     translatorOrEdition: SAHEEH,
-    source: { collection: QURAN, reference: 'Qur’ān 21:87, Surah Al-Anbiya (Supplication of Yunus)' },
+    source: {
+      collection: QURAN,
+      reference: 'Qur’ān 21:87, Surah Al-Anbiya (Supplication of Yunus)',
+    },
     suitableProblemGroups: ['marriage', 'personal'],
     suitableVerdicts: ALL_VERDICTS,
     guidanceNote:
@@ -131,7 +134,8 @@ export const LIBRARY_ENTRIES: readonly LibraryEntry[] = Object.freeze([
   {
     id: 'Q-07',
     kind: 'verse',
-    arabic: 'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا',
+    arabic:
+      'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا',
     translation:
       '“Our Lord, grant us from among our wives and offspring comfort to our eyes and make us an example for the righteous.”',
     translatorOrEdition: SAHEEH,
@@ -180,7 +184,12 @@ export const VERDICT_GUIDANCE_MAP: Readonly<
   business: { YES: ['Q-01'], DELAYED_YES: ['Q-01', 'Q-05'], MIXED: ['Q-04'], NO: ['Q-04'] },
   marriage: { YES: ['Q-07'], DELAYED_YES: ['Q-02', 'Q-07'], MIXED: ['Q-03', 'Q-07'], NO: ['Q-03'] },
   financial: { YES: ['Q-01'], DELAYED_YES: ['Q-04'], MIXED: ['Q-04', 'Q-05'], NO: ['Q-04'] },
-  legal: { YES: ['Q-08', 'Q-09'], DELAYED_YES: ['Q-06', 'Q-08'], MIXED: ['Q-06', 'Q-09'], NO: ['Q-06'] },
+  legal: {
+    YES: ['Q-08', 'Q-09'],
+    DELAYED_YES: ['Q-06', 'Q-08'],
+    MIXED: ['Q-06', 'Q-09'],
+    NO: ['Q-06'],
+  },
   personal: { YES: ['Q-05'], DELAYED_YES: ['Q-03'], MIXED: ['Q-03', 'Q-04'], NO: ['Q-03'] },
 });
 
@@ -210,9 +219,15 @@ export const PROBLEM_GROUP_BY_QUESTION_TYPE: Readonly<Record<QuestionType, Probl
 /** Problems with an entry; empty when it is sound. */
 export function validateEntry(entry: LibraryEntry): string[] {
   const problems: string[] = [];
-  if (entry.arabic.trim() === '') problems.push('arabic missing');
-  if (entry.translation.trim() === '') problems.push('translation missing');
-  if (entry.translatorOrEdition.trim() === '') problems.push('translator or edition missing');
+  if (entry.arabic.trim() === '') {
+    problems.push('arabic missing');
+  }
+  if (entry.translation.trim() === '') {
+    problems.push('translation missing');
+  }
+  if (entry.translatorOrEdition.trim() === '') {
+    problems.push('translator or edition missing');
+  }
   if (entry.source.collection.trim() === '' || entry.source.reference.trim() === '') {
     problems.push('source missing');
   }

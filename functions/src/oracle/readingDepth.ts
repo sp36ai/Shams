@@ -12,12 +12,13 @@ export type ReadingDepth = 'QUICK' | 'STANDARD' | 'EXTENDED';
 
 export const DEFAULT_DEPTH: ReadingDepth = 'STANDARD';
 
-export const DEPTH_WORDS: Readonly<Record<ReadingDepth, { readonly min: number; readonly max: number }>> =
-  Object.freeze({
-    QUICK: Object.freeze({ min: 60, max: 120 }),
-    STANDARD: Object.freeze({ min: 250, max: 450 }),
-    EXTENDED: Object.freeze({ min: 600, max: 900 }),
-  });
+export const DEPTH_WORDS: Readonly<
+  Record<ReadingDepth, { readonly min: number; readonly max: number }>
+> = Object.freeze({
+  QUICK: Object.freeze({ min: 60, max: 120 }),
+  STANDARD: Object.freeze({ min: 250, max: 450 }),
+  EXTENDED: Object.freeze({ min: 600, max: 900 }),
+});
 
 export function wordCount(text: string): number {
   const words = text.trim().match(/\S+/g);

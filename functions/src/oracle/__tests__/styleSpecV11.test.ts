@@ -61,13 +61,18 @@ describe('depth modes', () => {
     const { composition, fetchMock } = await compose();
     expect(composition.depth).toBe('STANDARD');
     const init = (fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1];
-    const brief = JSON.parse(init.body).messages[0].content as string;
+    const body = JSON.parse(init.body) as { messages: Array<{ content: string }> };
+    const brief = body.messages[0]?.content ?? '';
     expect(brief).toContain('DEPTH: STANDARD');
     expect(brief).toContain('250 to 450 words');
   });
 
   it('keeps the engine judgment identical at every depth', async () => {
-    const [q, s, e] = await Promise.all([compose('QUICK'), compose('STANDARD'), compose('EXTENDED')]);
+    const [q, s, e] = await Promise.all([
+      compose('QUICK'),
+      compose('STANDARD'),
+      compose('EXTENDED'),
+    ]);
     expect(q.composition.diagnosis).toEqual(s.composition.diagnosis);
     expect(e.composition.diagnosis).toEqual(s.composition.diagnosis);
     expect(q.composition.verdictLabel).toEqual(s.composition.verdictLabel);
@@ -87,7 +92,9 @@ describe('depth modes', () => {
 
 describe('signature and spiritual guidance', () => {
   it('uses the approved seal wording on Standard and Extended, none on Quick', async () => {
-    expect(ORACLE_BRAND_SEAL).toContain('Unveiled under the banner of Shams al-Asrār, by Astro Sarfaraz.');
+    expect(ORACLE_BRAND_SEAL).toContain(
+      'Unveiled under the banner of Shams al-Asrār, by Astro Sarfaraz.',
+    );
     expect((await compose('STANDARD')).composition.brandSeal).toBe(ORACLE_BRAND_SEAL);
     expect((await compose('EXTENDED')).composition.brandSeal).toBe(ORACLE_BRAND_SEAL);
     expect((await compose('QUICK')).composition.brandSeal).toBe('');
@@ -96,15 +103,29 @@ describe('signature and spiritual guidance', () => {
   it('chooses the Divine Name by code, never the model', () => {
     expect(selectGuidance('STANDARD', 'career', 'NO')?.divineName).toEqual(DIVINE_NAMES.RAZZAQ);
     expect(selectGuidance('STANDARD', 'travel', 'YES')?.divineName).toEqual(DIVINE_NAMES.HAFIZ);
-    expect(selectGuidance('STANDARD', 'career', 'DELAYED_YES')?.divineName).toEqual(DIVINE_NAMES.SABUR);
+    expect(selectGuidance('STANDARD', 'career', 'DELAYED_YES')?.divineName).toEqual(
+      DIVINE_NAMES.SABUR,
+    );
     expect(selectGuidance('STANDARD', 'legal', 'YES')?.divineName).toEqual(DIVINE_NAMES.HAKAM);
     expect(selectGuidance('QUICK', 'career', 'YES')).toBeNull();
   });
 
   it('maps every question type to a Name or an explicit none', () => {
     const types: QuestionType[] = [
-      'career', 'marriage', 'finance', 'health', 'property', 'travel', 'legal',
-      'education', 'business', 'children', 'lostitem', 'enemies', 'spiritual', 'general',
+      'career',
+      'marriage',
+      'finance',
+      'health',
+      'property',
+      'travel',
+      'legal',
+      'education',
+      'business',
+      'children',
+      'lostitem',
+      'enemies',
+      'spiritual',
+      'general',
     ];
     for (const t of types) {
       expect(() => selectGuidance('EXTENDED', t, 'MIXED'), t).not.toThrow();

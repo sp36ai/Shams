@@ -40,11 +40,21 @@ export interface DivineName {
 
 export const DIVINE_NAMES = Object.freeze({
   FATTAH: { id: 'fattah', transliteration: 'Yā Fattāḥ', arabic: 'يا فتاح', meaning: 'The Opener' },
-  RAZZAQ: { id: 'razzaq', transliteration: 'Yā Razzāq', arabic: 'يا رزاق', meaning: 'The Provider' },
+  RAZZAQ: {
+    id: 'razzaq',
+    transliteration: 'Yā Razzāq',
+    arabic: 'يا رزاق',
+    meaning: 'The Provider',
+  },
   HAFIZ: { id: 'hafiz', transliteration: 'Yā Ḥafīẓ', arabic: 'يا حفيظ', meaning: 'The Protector' },
   HADI: { id: 'hadi', transliteration: 'Yā Hādī', arabic: 'يا هادي', meaning: 'The Guide' },
   SABUR: { id: 'sabur', transliteration: 'Yā Ṣabūr', arabic: 'يا صبور', meaning: 'The Patient' },
-  LATIF: { id: 'latif', transliteration: 'Yā Laṭīf', arabic: 'يا لطيف', meaning: 'The Gentle, the Subtle' },
+  LATIF: {
+    id: 'latif',
+    transliteration: 'Yā Laṭīf',
+    arabic: 'يا لطيف',
+    meaning: 'The Gentle, the Subtle',
+  },
   HAKAM: {
     id: 'hakam',
     transliteration: 'Al-Ḥakam',
@@ -83,7 +93,10 @@ export interface VerifiedQuotation {
 export const VERIFIED_VERSES: readonly VerifiedQuotation[] = toQuotations(LIBRARY_ENTRIES, 'verse');
 export const VERIFIED_DUAS: readonly VerifiedQuotation[] = toQuotations(LIBRARY_ENTRIES, 'dua');
 
-function toQuotations(entries: readonly LibraryEntry[], kind: 'verse' | 'dua'): VerifiedQuotation[] {
+function toQuotations(
+  entries: readonly LibraryEntry[],
+  kind: 'verse' | 'dua',
+): VerifiedQuotation[] {
   return entries
     .filter(e => e.kind === kind && e.verified && validateEntry(e).length === 0)
     .map(e => ({
@@ -117,7 +130,9 @@ export function selectGuidance(
   const ids = VERDICT_GUIDANCE_MAP[PROBLEM_GROUP_BY_QUESTION_TYPE[questionType]][verdict];
   const served = ids
     .map(id => library.find(e => e.id === id))
-    .filter((e): e is LibraryEntry => e !== undefined && e.verified && validateEntry(e).length === 0);
+    .filter(
+      (e): e is LibraryEntry => e !== undefined && e.verified && validateEntry(e).length === 0,
+    );
   const verse = toQuotations(served, 'verse')[0] ?? null;
   const dua = toQuotations(served, 'dua')[0] ?? null;
 
