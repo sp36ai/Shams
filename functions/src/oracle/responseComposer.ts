@@ -41,7 +41,7 @@
  * unchanged. Verify Cloud Functions redeploy.
  */
 
-import { agentShortName } from './agentNames';
+import { agentFirstMentionName } from './agentNames';
 import { ANTHROPIC_API_KEY } from '../config';
 import { logger } from '../utils/logger';
 import { WATCH_ORACLE_SYNTHESIS_PROMPT } from '../prompts/watchOracleSynthesisPrompt';
@@ -59,6 +59,14 @@ import { toNarrationContext, type NarrationContext } from './narrationContext';
 import { validateNarration } from './narrationValidator';
 import { buildDeterministicFallbackNarration } from './narrationFallback';
 import { toVerdictLabel, verdictWordInOpening, type VerdictLabel } from './verdictLabel';
+import {
+  DEFAULT_DEPTH,
+  DEPTH_WORDS,
+  withinCeiling,
+  wordCount,
+  type ReadingDepth,
+} from './readingDepth';
+import { selectGuidance, type SpiritualGuidance } from './spiritualGuidance';
 
 // Raised from 25s — Claude Opus 5 thinks by default, so synthesis is slower
 // than it was on the non-thinking Opus 4.1. askWatchOracle runs under
@@ -75,7 +83,7 @@ const SYNTHESIS_TIMEOUT_MS = 40_000;
  * it carries no judgment and a degraded reading is still Shams al-Asrār's.
  */
 export const ORACLE_BRAND_SEAL =
-  '✨ "These words are unveiled under the banner of Shams al-Asrār, by Astro Sarfaraz." ✨';
+  '✨ "Unveiled under the banner of Shams al-Asrār, by Astro Sarfaraz." ✨';
 
 /**
  * The prose Claude is permitted to write. No remedy content appears here.
@@ -141,6 +149,14 @@ export interface WatchOracleComposition {
    * because readings stored before it existed do not carry it.
    */
   readonly verdictLabel?: VerdictLabel;
+  /** Depth the reading was composed at. Absent on readings stored before depths existed. */
+  readonly depth?: ReadingDepth;
+  /**
+   * The Divine Name chosen by code for this reading's problem type (spiritual
+   * guidance, spec §5), shown verbatim by the app. `verse` and `dua` stay null
+   * until the owner supplies a verified list. Null on a Quick reading.
+   */
+  readonly spiritualGuidance?: SpiritualGuidance | null;
   readonly diagnosis: {
     readonly outcome: string;
     readonly primaryPattern: string;
@@ -186,6 +202,8 @@ export interface CompositionInput {
   readonly question?: string;
   readonly seekerName?: string;
   readonly motherName?: string;
+  /** Quick, Standard (default) or Extended — see readingDepth.ts. */
+  readonly depth?: ReadingDepth;
   readonly traditions?: readonly Tradition[];
   /**
    * The reading document's id, assigned by the caller before this runs.
@@ -316,6 +334,8 @@ function buildUserPrompt(ctx: NarrationContext): string {
 ${questionBlock}VERDICT (settled — say this verdict word in your first two sentences)
   ${ctx.verdict.label} (${ctx.verdict.strength.toLowerCase()} strength)
 
+DEPTH: ${ctx.depth} — about ${DEPTH_WORDS[ctx.depth].min} to ${DEPTH_WORDS[ctx.depth].max} words across the three spoken fields (a ceiling, not a target)
+
 RKP DIAGNOSIS (settled — explain, do not revise)
   Outcome:            ${diagnosis.outcome}
   Primary pattern:    ${diagnosis.primaryPattern}
@@ -323,7 +343,7 @@ RKP DIAGNOSIS (settled — explain, do not revise)
   Timing posture:     ${diagnosis.timingPosture}
   Timing window:      ${formatTiming(diagnosis.timing)}
   Confidence:         ${diagnosis.confidence.toFixed(2)}
-  Obstructing agent:  ${agentShortName(diagnosis.obstructingAgent) ?? 'none'}
+  Obstructing agent:  ${agentFirstMentionName(diagnosis.obstructingAgent) ?? 'none'}
   Target house:       ${diagnosis.targetHouse}
   Question type:      ${diagnosis.questionType}
 
@@ -439,6 +459,7 @@ export async function composeWatchOracleResponse(
   input: CompositionInput,
 ): Promise<WatchOracleCompositionResult> {
   const { verdict, question, seekerName, motherName, traditions, readingId, computedAt } = input;
+  const depth: ReadingDepth = input.depth ?? DEFAULT_DEPTH;
 
   // ── 1. Diagnosis (deterministic) ─────────────────────────────────────────
   const diagnosis = diagnose(verdict);
@@ -488,7 +509,7 @@ export async function composeWatchOracleResponse(
     diagnosis,
     protocol,
   });
-  const narrationContext = toNarrationContext(contract, { seekerName, motherName });
+  const narrationContext = toNarrationContext(contract, { seekerName, motherName, depth });
 
   // ── 3. Narration (best effort) ───────────────────────────────────────────
   const drafted = await narrate(narrationContext);
@@ -539,6 +560,14 @@ export async function composeWatchOracleResponse(
           verdict: label.verdict,
         });
       }
+      if (!withinCeiling(depth, buildSpeakableText(drafted))) {
+        logger.warn('watch oracle narration exceeded its depth ceiling', {
+          readingId: contract.provenance.readingId,
+          depth,
+          words: wordCount(buildSpeakableText(drafted)),
+          ceiling: DEPTH_WORDS[depth].max,
+        });
+      }
     }
   }
 
@@ -553,9 +582,16 @@ export async function composeWatchOracleResponse(
   const composition: WatchOracleComposition = Object.freeze({
     narration,
     speakableText,
-    brandSeal: ORACLE_BRAND_SEAL,
+    // A Quick reading carries no seal (spec §4); Standard and Extended do.
+    brandSeal: depth === 'QUICK' ? '' : ORACLE_BRAND_SEAL,
     suggestedQuestions: selectSuggestedQuestions(diagnosis),
     verdictLabel: toVerdictLabel(diagnosis.outcome, verdict.confidence),
+    depth,
+    spiritualGuidance: selectGuidance(
+      depth,
+      contract.question.questionType,
+      toVerdictLabel(diagnosis.outcome, verdict.confidence).verdict,
+    ),
     ...base,
     contractFingerprint: computeContractFingerprint(contract),
   });

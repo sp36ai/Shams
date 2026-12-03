@@ -354,8 +354,33 @@ const RemedyProtocolCard: React.FC<RemedyProtocolCardProps> = ({
         </Text>
       )}
 
-      {/* ── Brand seal — fixed text, present even on a degraded reading ──── */}
-      {composition.brandSeal !== null && composition.brandSeal !== undefined && (
+      {/* ── Spiritual guidance — Divine Name chosen by code, shown verbatim ─ */}
+      {composition.spiritualGuidance?.divineName != null && (
+        <View
+          style={[styles.why, flush ? styles.flushInset : null, { borderColor: colors.goldBright + '25' }]}
+          testID="divine-name"
+        >
+          <Text style={[typography('caption'), { color: colors.goldBright, fontWeight: '600' }]}>
+            {`${composition.spiritualGuidance.divineName.transliteration}  ${composition.spiritualGuidance.divineName.arabic}`}
+          </Text>
+          <Text style={[typography('caption'), { color: colors.textMuted }]}>
+            {composition.spiritualGuidance.divineName.meaning}
+          </Text>
+          {composition.spiritualGuidance.verse != null && (
+            <Text style={[typography('caption'), { color: colors.textMuted, marginTop: 6 }]}>
+              {`${composition.spiritualGuidance.verse.translation} (${composition.spiritualGuidance.verse.reference})`}
+            </Text>
+          )}
+          {composition.spiritualGuidance.dua != null && (
+            <Text style={[typography('caption'), { color: colors.textMuted, marginTop: 6 }]}>
+              {`${composition.spiritualGuidance.dua.translation} (${composition.spiritualGuidance.dua.reference})`}
+            </Text>
+          )}
+        </View>
+      )}
+
+      {/* ── Brand seal — fixed text; empty on a Quick reading, so hidden ──── */}
+      {typeof composition.brandSeal === 'string' && composition.brandSeal !== '' && (
         <Text
           style={[
             typography('caption'),

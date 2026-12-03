@@ -44,6 +44,25 @@ export function agentShortName(agent: string | null): string | null {
 }
 
 /**
+ * The name as the narrator introduces it the FIRST time in a reading: the
+ * Arabic name with its common English name in parentheses — "Mirrikh (Mars)".
+ * Only the seven classical bodies get one; the shadow points stay as they
+ * are. After the first mention the narrator uses the Arabic name alone.
+ * Deterministic fallback text never uses this (it keeps English planet names
+ * out entirely — see fallbackVoice.test.ts).
+ */
+export function agentFirstMentionName(agent: string | null): string | null {
+  if (agent === null) {
+    return null;
+  }
+  const planet = planetOf(agent);
+  if (planet === null || SHADOW_NODES.has(planet)) {
+    return agentShortName(agent);
+  }
+  return `${PLANET_NAME_SHORT[planet]} (${planet})`;
+}
+
+/**
  * The name with its sense, for seeker-facing prose a reader may not know the
  * term in: "Zuhal, the star of delay", "Dhanab, the shadow point of separation".
  */

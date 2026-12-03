@@ -53,6 +53,13 @@ export interface OracleNarration {
   readonly signature: string;
 }
 
+export interface OracleQuotation {
+  readonly id: string;
+  readonly arabic: string;
+  readonly translation: string;
+  readonly reference: string;
+}
+
 export interface WatchOracleComposition {
   readonly narration: OracleNarration | null;
   /**
@@ -94,6 +101,23 @@ export interface WatchOracleComposition {
     readonly label: string;
     readonly strength: 'STRONG' | 'MODERATE' | 'WEAK';
   };
+  /** Reading depth the server composed at. Absent on older readings. */
+  readonly depth?: 'QUICK' | 'STANDARD' | 'EXTENDED';
+  /**
+   * Divine Name chosen by code (never the model), plus a verified verse or dua
+   * once the owner supplies that list. Null for a Quick reading; absent on
+   * older readings. The client shows these verbatim and never adds to them.
+   */
+  readonly spiritualGuidance?: {
+    readonly divineName: {
+      readonly id: string;
+      readonly transliteration: string;
+      readonly arabic: string;
+      readonly meaning: string;
+    } | null;
+    readonly verse: OracleQuotation | null;
+    readonly dua: OracleQuotation | null;
+  } | null;
   readonly diagnosis: {
     readonly outcome: RkpOutcome;
     readonly primaryPattern: ImbalancePattern;
