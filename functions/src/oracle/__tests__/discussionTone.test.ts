@@ -14,6 +14,13 @@ describe('follow-up prompt tone', () => {
     expect(ORACLE_DISCUSSION_PROMPT).toContain('never what the reading says');
   });
 
+  it('has exactly one tone section, carrying both the elder tone and the conversation rules', () => {
+    expect(ORACLE_DISCUSSION_PROMPT.split('TONE — A WISE ELDER, NOT A JUDGE').length - 1).toBe(1);
+    expect(ORACLE_DISCUSSION_PROMPT).toContain('Carry no signature and no fixed closing line');
+    expect(ORACLE_DISCUSSION_PROMPT).toContain('an invitation, never a push');
+    expect(ORACLE_DISCUSSION_PROMPT).toContain('this door, not the whole path');
+  });
+
   it('keeps every rule that stops a follow-up from re-judging', () => {
     for (const rule of [
       'You are discussing it. You are not revising it.',
