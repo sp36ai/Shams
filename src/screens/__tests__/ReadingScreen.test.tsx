@@ -147,10 +147,10 @@ describe('ReadingScreen', () => {
     // The question opens the thread as the seeker's own bubble — stated once,
     // not repeated in the header above it.
     expect(screen.getAllByText('Will I get the job?')).toHaveLength(1);
-    expect(screen.getByText('Reading the chart…')).toBeTruthy();
+    expect(screen.getByText('Oracle is reading the sky…')).toBeTruthy();
 
     resolveAsk({ data: successPayload() });
-    await waitFor(() => expect(screen.queryByText('Reading the chart…')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Oracle is reading the sky…')).toBeNull());
   });
 
   it('resolves the pending bubble into a rendered verdict on success', async () => {
@@ -167,7 +167,7 @@ describe('ReadingScreen', () => {
     await user.type(screen.getByTestId('oracle-chat-input'), 'Will I get the job?');
     await user.press(screen.getByTestId('oracle-chat-send-btn'));
 
-    await waitFor(() => expect(screen.queryByText('Reading the chart…')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Oracle is reading the sky…')).toBeNull());
     // RkpWatchCard's own plain-language headline for the judged state.
     const oracleMsg = oracleMessages()[0];
     expect(oracleMsg?.status).toBe('sent');

@@ -139,7 +139,8 @@ export const en: StringTable = {
     voiceInputTag: 'Voice',
     startRecording: 'Start voice input',
     stopRecording: 'Stop recording',
-    readingChart: 'Reading the chart…',
+    readingChart: 'Oracle is reading the sky…',
+    followUpCost: 'This follow-up used {{cost}} coins.',
     retry: 'Retry',
     failedGeneric: 'The scrolls of this moment have not opened their seal. Try again.',
     outOfScope:

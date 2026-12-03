@@ -553,6 +553,9 @@ const ReadingScreen: React.FC = () => {
           text: result.answer,
           suggestsNewQuestion: result.isNewQuestion,
           closesDiscussion: result.conversationComplete,
+          ...(result.coinsChargedMilli !== undefined
+            ? { coinsChargedMilli: result.coinsChargedMilli }
+            : {}),
         });
         if (result.balanceMilli !== undefined) {
           // Coins mode: the server charged this reply; show the new balance.

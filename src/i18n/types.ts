@@ -214,6 +214,7 @@ export interface StringTable {
     startRecording: string;
     stopRecording: string;
     readingChart: string;
+    followUpCost: string;
     retry: string;
     failedGeneric: string;
     outOfScope: string;

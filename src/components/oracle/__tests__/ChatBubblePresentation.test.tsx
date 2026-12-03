@@ -113,3 +113,16 @@ describe('ChatBubble narration progress', () => {
     expect(screen.queryByTestId('narration-progress')).toBeNull();
   });
 });
+
+describe('ChatBubble follow-up cost', () => {
+  it('shows what a coins-mode follow-up cost', async () => {
+    await renderBubble(replyMessage({ coinsChargedMilli: 1500 }));
+    expect(screen.getByTestId('chat-followup-cost')).toBeTruthy();
+    expect(screen.getByText('This follow-up used 1.5 coins.')).toBeTruthy();
+  });
+
+  it('shows nothing when the follow-up was free', async () => {
+    await renderBubble(replyMessage());
+    expect(screen.queryByTestId('chat-followup-cost')).toBeNull();
+  });
+});

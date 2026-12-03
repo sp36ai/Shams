@@ -32,6 +32,7 @@ import { useColors } from '@theme/ThemeProvider';
 import { useTypography } from '@theme/useTypography';
 import { useTranslation } from '@i18n/I18nProvider';
 import TabIcon from '@components/TabIcon';
+import { formatCoins } from '@stores/walletStore';
 import type { ReadingMessage } from '@stores/readingThreadsStore';
 import type { WatchReading } from '../../firebase/watchOracle';
 import RkpWatchCard, { STATE_HEADLINE } from './RkpWatchCard';
@@ -489,6 +490,14 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
           <Text style={[typography('body'), styles.prose, { color: colors.text }]}>
             {message.text}
           </Text>
+          {message.coinsChargedMilli !== undefined && message.coinsChargedMilli > 0 && (
+            <Text
+              style={[typography('caption'), { color: colors.textMuted }]}
+              testID="chat-followup-cost"
+            >
+              {t('oracleChat.followUpCost', { cost: formatCoins(message.coinsChargedMilli) })}
+            </Text>
+          )}
 
           {/*
             A suggestion, never a redirection. The oracle has already answered
