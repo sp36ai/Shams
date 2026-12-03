@@ -1,7 +1,11 @@
 import { buildShareText } from '../readingShare';
 import type { ReadingThread } from '@stores/readingThreadsStore';
 
-function thread(verdictLabel?: { verdict: string; label: string; strength: string }): ReadingThread {
+function thread(verdictLabel?: {
+  verdict: string;
+  label: string;
+  strength: string;
+}): ReadingThread {
   return {
     id: 't1',
     requestId: 'req-12345678',
@@ -41,7 +45,9 @@ function thread(verdictLabel?: { verdict: string; label: string; strength: strin
 
 describe('buildShareText verdict', () => {
   it('shows the verdict label before the reading when present', () => {
-    const text = buildShareText(thread({ verdict: 'DELAYED_YES', label: 'Delayed Yes', strength: 'MODERATE' }));
+    const text = buildShareText(
+      thread({ verdict: 'DELAYED_YES', label: 'Delayed Yes', strength: 'MODERATE' }),
+    );
     expect(text).toContain('THE VERDICT\n\nDelayed Yes');
     expect(text.indexOf('THE VERDICT')).toBeLessThan(text.indexOf('THE READING'));
   });
