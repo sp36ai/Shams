@@ -130,6 +130,49 @@ describe('buildDiscussionBrief', () => {
   });
 });
 
+describe('readings stored under the earlier node names', () => {
+  const old: ReadingGrounding = {
+    ...GROUNDING,
+    narration: null,
+    oracle: {
+      ...GROUNDING.oracle!,
+      narration: {
+        rkp_finding: 'Ras al-Tinnin weighs on the 11th Ghar.',
+        interpretation: 'Dhanab, the shadow point of separation, is also felt.',
+        recommended_approach: 'Ras and Dhanab ask for patience.',
+        why_this_remedy: 'Dhanab al-Tinnin counsels steadiness.',
+        signature: 'Slow, but moving.',
+      },
+      diagnosis: {
+        ...GROUNDING.oracle!.diagnosis,
+        obstructingAgent: 'Ras',
+        rationale: ['Ras al-Tinnin and Dhanab al-Tinnin press on the matter.'],
+      },
+    },
+  };
+
+  it('briefs the model with Rahu and Ketu, so a follow-up reply uses the current names', () => {
+    const brief = buildDiscussionBrief([old], 'en');
+    expect(brief).toContain('Rahu weighs on the 11th Ghar.');
+    expect(brief).toContain('Ketu, the shadow point of separation');
+    expect(brief).toContain('Rahu and Ketu ask for patience.');
+    expect(brief).toContain('Rahu and Ketu press on the matter.');
+    expect(brief).toContain('Obstructing agent:  Rahu');
+    expect(brief).not.toMatch(/\b(Ras|Dhanab)\b/);
+  });
+
+  it('also covers a reading whose narration was stored only as flat text', () => {
+    const flat: ReadingGrounding = {
+      ...old,
+      narration: 'Ras al-Tinnin presses on the matter.',
+      oracle: null,
+    };
+    const brief = buildDiscussionBrief([flat], 'en');
+    expect(brief).toContain('Rahu presses on the matter.');
+    expect(brief).not.toMatch(/\b(Ras|Dhanab)\b/);
+  });
+});
+
 describe('flattenText', () => {
   it('collapses control characters and fences, and honours its own cap', () => {
     expect(flattenText('a\n\nb```c', 100)).toBe('a b c');

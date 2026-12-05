@@ -62,8 +62,7 @@ const MOMENTS = Array.from({ length: 24 * 12 }, (_, i) => {
   return `2026-10-14T${h}:${m}:00+05:30`;
 });
 
-const ENGLISH_PLANET =
-  /\b(Sun|Moon|Mars|Mercury|Jupiter|Venus|Saturn|Rahu|Ketu|MoonDisagreement)\b/;
+const ENGLISH_PLANET = /\b(Sun|Moon|Mars|Mercury|Jupiter|Venus|Saturn|MoonDisagreement)\b/;
 const ENGINE_TOKEN = /\b[A-Z]{2,}(?:_[A-Z]+)*\b/;
 const ENGINE_JARGON = /querent|ruling planet|ruler of the matter|Ghar|retrograde/i;
 
@@ -110,10 +109,12 @@ describe('agent names', () => {
   it('speaks classical names, never the raw engine identifier', () => {
     expect(agentShortName('Saturn')).toBe('Zuhal');
     expect(agentShortName('Mars')).toBe('Mirrikh');
-    expect(agentShortName('Dhanab')).toBe('Dhanab');
+    expect(agentShortName('Dhanab')).toBe('Ketu');
+    expect(agentShortName('Ras')).toBe('Rahu');
     expect(agentShortName('MoonDisagreement')).toBe('Qamar');
     expect(agentShortName(null)).toBeNull();
     expect(agentGlossedName('Saturn')).toBe('Zuhal, the star of delay');
-    expect(agentGlossedName('Ras')).toBe('Ras, the shadow point of illusion');
+    expect(agentGlossedName('Ras')).toBe('Rahu, the shadow point of illusion');
+    expect(agentGlossedName('Ketu')).toBe('Ketu, the shadow point of separation');
   });
 });

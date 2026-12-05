@@ -519,8 +519,8 @@ const SkyClockScreen: React.FC = () => {
 
         {/* Disclaimer */}
         <Text style={[typography('caption'), styles.disclaimer, { color: colors.textFaint }]}>
-          Sidereal positions are mean-longitude approximations (±1–5°) for display only. Horary
-          judgment uses the full KP engine on the server.
+          Planetary positions shown here are approximate and for display only. Your reading is
+          prepared separately, for the exact moment of your question.
         </Text>
       </ScrollView>
       <BrandFooter />

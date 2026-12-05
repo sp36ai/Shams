@@ -15,7 +15,14 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useColors } from '@theme/ThemeProvider';
 import { useTypography } from '@theme/useTypography';
 import { ELEVATION, RADIUS, SPACING } from '@theme/themes';
-import { HOUSE_META, PLANET_NAME, gharLabel } from '@astrology/rkp/nomenclature';
+import {
+  HOUSE_META,
+  LEGACY_NODE_NAMES,
+  PLANET_NAME,
+  displayPlanetName,
+  gharLabel,
+  modernizeNodeNames,
+} from '@astrology/rkp/nomenclature';
 import type { DisplayWatchVerdict, WatchState } from '@astrology/rkp/watchJudgment';
 import type { DirectionalFocus } from '../../data/watchRemedyContext';
 import { SectionEyebrow } from './readingDesign';
@@ -56,9 +63,9 @@ export const STATE_TONE: Readonly<Record<WatchState, ToneKey>> = Object.freeze({
  *
  * `verdict.obstruction` is already boundary-mapped for the shadow nodes (see
  * DisplayWatchVerdict above), so it is either a display name straight from
- * the server (Ras/Dhanab) or an internal Planet key for the other seven —
- * PLANET_NAME resolves those, and unresolved values (already display-ready)
- * pass through as-is.
+ * the server (Ras/Dhanab, shown as Rahu/Ketu) or an internal Planet key for
+ * the other seven — PLANET_NAME resolves those, and unresolved values
+ * (already display-ready) pass through as-is.
  */
 export function obstructionLabel(verdict: DisplayWatchVerdict): string | null {
   if (verdict.obstruction === 'None') {
@@ -67,7 +74,8 @@ export function obstructionLabel(verdict: DisplayWatchVerdict): string | null {
   if (verdict.obstruction === 'MoonDisagreement') {
     return 'Qamar disagrees — the mind behind the question is unsettled';
   }
-  return PLANET_NAME[verdict.obstruction as keyof typeof PLANET_NAME] ?? verdict.obstruction;
+  const name = displayPlanetName(verdict.obstruction);
+  return PLANET_NAME[name as keyof typeof PLANET_NAME] ?? name;
 }
 
 export function timingLabel(verdict: DisplayWatchVerdict): string {
@@ -125,7 +133,7 @@ export function factorLabel(factor: string): string {
 
 /**
  * Planets acting on the same Ghar in the same way are one line on the card:
- * "Ras al-Tinnin, Mirrikh and Dhanab al-Tinnin weigh on the 11th Ghar —
+ * "Rahu, Mirrikh and Ketu weigh on the 11th Ghar —
  * fulfilment itself is obstructed." rather than that sentence three times.
  * Display only: the engine's factors are unchanged, and a line in any other
  * form is shown as it is. A group keeps the place of its first line.
@@ -137,7 +145,9 @@ const PLURAL_VERB: Readonly<Record<string, string>> = Object.freeze({
   'casts its gaze on': 'cast their gaze on',
 });
 
-const PLANET_NAMES = Object.values(PLANET_NAME)
+// Readings stored before the Rahu/Ketu display rename keep the old names in
+// their factor lines; they must still group, so the legacy forms are matched too.
+const PLANET_NAMES = [...Object.values(PLANET_NAME), ...Object.keys(LEGACY_NODE_NAMES)]
   .slice()
   .sort((a, b) => b.length - a.length);
 
@@ -266,7 +276,7 @@ const RkpWatchCard: React.FC<RkpWatchCardProps> = ({
       ? verdict.confidence.replace('_', ' ').toLowerCase()
       : 'unrecorded';
   const houseMeta = HOUSE_META[verdict.targetHouse];
-  const factors = Array.isArray(verdict.factors) ? verdict.factors : [];
+  const factors = Array.isArray(verdict.factors) ? verdict.factors.map(modernizeNodeNames) : [];
   const headline = STATE_HEADLINE[verdict.state] ?? 'This reading could not be described';
 
   return (
