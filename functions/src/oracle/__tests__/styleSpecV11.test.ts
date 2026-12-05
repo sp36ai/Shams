@@ -20,7 +20,7 @@ import { classifyQuestion } from '../../engine/kp/rules/questionKeywords';
 import { toBoundaryPlanetName } from '../../utils/planetBoundaryName';
 import { composeWatchOracleResponse, ORACLE_BRAND_SEAL } from '../responseComposer';
 import { agentFirstMentionName } from '../agentNames';
-import { DEPTH_WORDS, withinCeiling, wordCount } from '../readingDepth';
+import { DEPTH_WORDS, withinCeiling, withinRange, wordCount } from '../readingDepth';
 import { DIVINE_NAMES, VERIFIED_DUAS, VERIFIED_VERSES, selectGuidance } from '../spiritualGuidance';
 import { WATCH_ORACLE_SYNTHESIS_PROMPT } from '../../prompts/watchOracleSynthesisPrompt';
 import { ORACLE_DISCUSSION_PROMPT } from '../../prompts/oracleDiscussionPrompt';
@@ -83,19 +83,25 @@ describe('depth modes', () => {
   it('counts words against the ceilings', () => {
     expect(DEPTH_WORDS.QUICK.max).toBe(120);
     expect(DEPTH_WORDS.STANDARD.max).toBe(450);
+    expect(DEPTH_WORDS.EXTENDED.min).toBe(500);
     expect(DEPTH_WORDS.EXTENDED.max).toBe(900);
     expect(wordCount('  one two   three ')).toBe(3);
     expect(withinCeiling('QUICK', 'word '.repeat(120))).toBe(true);
     expect(withinCeiling('QUICK', 'word '.repeat(121))).toBe(false);
+    expect(withinRange('EXTENDED', 'word '.repeat(499))).toBe(false);
+    expect(withinRange('EXTENDED', 'word '.repeat(500))).toBe(true);
+    expect(withinRange('EXTENDED', 'word '.repeat(900))).toBe(true);
+    expect(withinRange('EXTENDED', 'word '.repeat(901))).toBe(false);
   });
 });
 
 describe('signature and spiritual guidance', () => {
-  it('uses the approved seal wording on Standard and Extended, none on Quick', async () => {
-    expect(ORACLE_BRAND_SEAL).toContain(
-      'Unveiled under the banner of Shams al-Asrār, by Astro Sarfaraz.',
+  it('uses the approved seal wording on Extended only, none on Quick or Standard', async () => {
+    expect(ORACLE_BRAND_SEAL).toBe(
+      '✨ These words are unveiled under the banner of Shams al-Asrār, by Astro Sarfaraz. ✨',
     );
-    expect((await compose('STANDARD')).composition.brandSeal).toBe(ORACLE_BRAND_SEAL);
+    expect(ORACLE_BRAND_SEAL).not.toContain('"');
+    expect((await compose('STANDARD')).composition.brandSeal).toBe('');
     expect((await compose('EXTENDED')).composition.brandSeal).toBe(ORACLE_BRAND_SEAL);
     expect((await compose('QUICK')).composition.brandSeal).toBe('');
   });

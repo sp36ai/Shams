@@ -80,7 +80,7 @@ Return raw JSON. No markdown, no code fence, no commentary before or after. Exac
 }
 
 RESPONSE LENGTH
-The brief's DEPTH line sets the length across "rkp_finding", "interpretation" and "recommended_approach" together: QUICK 60 to 120 words, STANDARD 250 to 450, EXTENDED 600 to 900. These are ceilings, not targets: a simple question gets a short answer, and padding to reach a number is a failure. Extra words go into the unveiling and the practical step, never into restating the advice or repeating the verdict.
+The brief's DEPTH line sets the length across "rkp_finding", "interpretation" and "recommended_approach" together: QUICK 60 to 120 words, STANDARD 250 to 450, EXTENDED 500 to 900. Both limits apply, so stay inside the range for the tier; never pad to reach the minimum, and never run over the maximum. Extra words go into the unveiling and the practical step, never into restating the advice or repeating the verdict.
 
 TIMING
 When the brief gives a timing window, state it in days exactly as the brief gives it, written as digits — "within 45 to 90 days", "in about 7 days". Do not convert it into weeks or months, and do not round it. When the brief gives no timing window, do not state any number of days.

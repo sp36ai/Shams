@@ -62,7 +62,7 @@ import { toVerdictLabel, verdictWordInOpening, type VerdictLabel } from './verdi
 import {
   DEFAULT_DEPTH,
   DEPTH_WORDS,
-  withinCeiling,
+  withinRange,
   wordCount,
   type ReadingDepth,
 } from './readingDepth';
@@ -83,7 +83,7 @@ const SYNTHESIS_TIMEOUT_MS = 40_000;
  * it carries no judgment and a degraded reading is still Shams al-Asrār's.
  */
 export const ORACLE_BRAND_SEAL =
-  '✨ "Unveiled under the banner of Shams al-Asrār, by Astro Sarfaraz." ✨';
+  '✨ These words are unveiled under the banner of Shams al-Asrār, by Astro Sarfaraz. ✨';
 
 /**
  * The prose Claude is permitted to write. No remedy content appears here.
@@ -334,7 +334,7 @@ function buildUserPrompt(ctx: NarrationContext): string {
 ${questionBlock}VERDICT (settled — say this verdict word in your first two sentences)
   ${ctx.verdict.label} (${ctx.verdict.strength.toLowerCase()} strength)
 
-DEPTH: ${ctx.depth} — about ${DEPTH_WORDS[ctx.depth].min} to ${DEPTH_WORDS[ctx.depth].max} words across the three spoken fields (a ceiling, not a target)
+DEPTH: ${ctx.depth} — about ${DEPTH_WORDS[ctx.depth].min} to ${DEPTH_WORDS[ctx.depth].max} words across the three spoken fields (both limits apply; never pad to reach the minimum)
 
 RKP DIAGNOSIS (settled — explain, do not revise)
   Outcome:            ${diagnosis.outcome}
@@ -560,12 +560,13 @@ export async function composeWatchOracleResponse(
           verdict: label.verdict,
         });
       }
-      if (!withinCeiling(depth, buildSpeakableText(drafted))) {
-        logger.warn('watch oracle narration exceeded its depth ceiling', {
+      if (!withinRange(depth, buildSpeakableText(drafted))) {
+        logger.warn('watch oracle narration fell outside its depth range', {
           readingId: contract.provenance.readingId,
           depth,
           words: wordCount(buildSpeakableText(drafted)),
-          ceiling: DEPTH_WORDS[depth].max,
+          min: DEPTH_WORDS[depth].min,
+          max: DEPTH_WORDS[depth].max,
         });
       }
     }
@@ -582,8 +583,9 @@ export async function composeWatchOracleResponse(
   const composition: WatchOracleComposition = Object.freeze({
     narration,
     speakableText,
-    // A Quick reading carries no seal (spec §4); Standard and Extended do.
-    brandSeal: depth === 'QUICK' ? '' : ORACLE_BRAND_SEAL,
+    // Only an Extended reading carries the seal (spec V1.1 §12); Quick,
+    // Standard and follow-ups never do.
+    brandSeal: depth === 'EXTENDED' ? ORACLE_BRAND_SEAL : '',
     suggestedQuestions: selectSuggestedQuestions(diagnosis),
     verdictLabel: toVerdictLabel(diagnosis.outcome, verdict.confidence),
     depth,
