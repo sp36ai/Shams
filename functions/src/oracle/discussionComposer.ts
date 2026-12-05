@@ -68,6 +68,7 @@
  */
 
 import { agentShortName } from './agentNames';
+import { modernizeNodeNames } from '../engine/rkp/nomenclature';
 import { ANTHROPIC_API_KEY } from '../config';
 import { logger } from '../utils/logger';
 import { ORACLE_DISCUSSION_PROMPT } from '../prompts/oracleDiscussionPrompt';
@@ -260,13 +261,13 @@ function buildReadingBlock(grounding: ReadingGrounding): string {
 
   const narrationBlock = oracle?.narration
     ? `WHAT THE SEEKER WAS ALREADY TOLD (your own earlier words — stay consistent with them)
-  Finding:        ${oracle.narration.rkp_finding}
-  Interpretation: ${oracle.narration.interpretation}
-  Approach:       ${oracle.narration.recommended_approach}
-${oracle.narration.why_this_remedy ? `  Why these:      ${oracle.narration.why_this_remedy}\n` : ''}`
+  Finding:        ${modernizeNodeNames(oracle.narration.rkp_finding)}
+  Interpretation: ${modernizeNodeNames(oracle.narration.interpretation)}
+  Approach:       ${modernizeNodeNames(oracle.narration.recommended_approach)}
+${oracle.narration.why_this_remedy ? `  Why these:      ${modernizeNodeNames(oracle.narration.why_this_remedy)}\n` : ''}`
     : grounding.narration
       ? `WHAT THE SEEKER WAS ALREADY TOLD (your own earlier words — stay consistent with them)
-  ${flattenText(grounding.narration, 1200)}
+  ${modernizeNodeNames(flattenText(grounding.narration, 1200))}
 `
       : `WHAT THE SEEKER WAS ALREADY TOLD
   (no narration was recorded for this reading — discuss the diagnosis below)
@@ -285,14 +286,14 @@ ${oracle.narration.why_this_remedy ? `  Why these:      ${oracle.narration.why_t
   Obstructing agent:  ${agentShortName(oracle?.diagnosis.obstructingAgent ?? null) ?? 'none'}
 
 CHART RATIONALE (the engine's own reasoning)
-${(oracle?.diagnosis.rationale ?? []).map(r => `  - ${r}`).join('\n') || '  (not recorded)'}
+${(oracle?.diagnosis.rationale ?? []).map(r => `  - ${modernizeNodeNames(r)}`).join('\n') || '  (not recorded)'}
 
 ${narrationBlock}
 INTERVENTIONS THE SEEKER WAS GIVEN (the only ones that exist for this reading)
 ${remedyLines}
 
 INTERVENTION REQUIRED: ${oracle?.protocol.interventionRequired ? 'yes' : 'no'}
-${oracle?.protocol.guidance ? `NO-REMEDY GUIDANCE: ${oracle.protocol.guidance}` : ''}`;
+${oracle?.protocol.guidance ? `NO-REMEDY GUIDANCE: ${modernizeNodeNames(oracle.protocol.guidance)}` : ''}`;
 }
 
 /**
