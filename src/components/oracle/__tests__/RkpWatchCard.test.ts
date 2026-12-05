@@ -59,7 +59,13 @@ describe('obstruction label', () => {
   it('names an obstructing planet in the app vocabulary', () => {
     expect(obstructionLabel(verdictWith({ obstruction: 'Saturn' }))).toBe('Zuhal');
     expect(obstructionLabel(verdictWith({ obstruction: 'Mars' }))).toBe('Mirrikh');
-    expect(obstructionLabel(verdictWith({ obstruction: 'Rahu' }))).toBe('Ras al-Tinnin');
+    expect(obstructionLabel(verdictWith({ obstruction: 'Rahu' }))).toBe('Rahu');
+    expect(obstructionLabel(verdictWith({ obstruction: 'Ketu' }))).toBe('Ketu');
+  });
+
+  it('shows the earlier wire names, and readings stored under them, as Rahu and Ketu', () => {
+    expect(obstructionLabel(verdictWith({ obstruction: 'Ras' }))).toBe('Rahu');
+    expect(obstructionLabel(verdictWith({ obstruction: 'Dhanab' }))).toBe('Ketu');
   });
 
   it('words an unsettled mind as a state, not as an agent in the way', () => {
@@ -72,10 +78,10 @@ describe('obstruction label', () => {
     expect(obstructionLabel(verdictWith({ obstruction: 'None' }))).toBeNull();
   });
 
-  it('uses no Sanskrit planet names', () => {
-    for (const obstruction of ['Saturn', 'Mars', 'Rahu', 'Ketu'] as const) {
+  it('uses no Sanskrit planet names (Rahu and Ketu are the owner-approved node names)', () => {
+    for (const obstruction of ['Saturn', 'Mars'] as const) {
       const label = obstructionLabel(verdictWith({ obstruction }));
-      expect(label).not.toMatch(/\b(Shani|Mangal|Rahu|Ketu|Guru|Shukra|Budh)\b/);
+      expect(label).not.toMatch(/\b(Shani|Mangal|Guru|Shukra|Budh)\b/);
     }
   });
 });

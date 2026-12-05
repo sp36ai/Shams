@@ -23,7 +23,12 @@
 import type { ReadingContract } from './readingContract';
 import type { NarrationFields } from './responseComposer';
 import { REMEDY_LIBRARY } from './remedyLibrary';
-import { PLANET_NAME, PLANET_NAME_SHORT, SIGN_META } from '../engine/rkp/nomenclature';
+import {
+  LEGACY_NODE_NAMES,
+  PLANET_NAME,
+  PLANET_NAME_SHORT,
+  SIGN_META,
+} from '../engine/rkp/nomenclature';
 import type { Direction } from '../engine/rkp/nomenclature';
 import type { SignIndex } from '../engine/types/chart';
 import type { Planet } from '../engine/types/chart';
@@ -210,7 +215,21 @@ const ALL_PLANETS: readonly Planet[] = Object.freeze([
  */
 const PLANET_ALIASES: Readonly<Record<Planet, readonly string[]>> = Object.freeze(
   Object.fromEntries(
-    ALL_PLANETS.map(p => [p, Array.from(new Set([p, PLANET_NAME[p], PLANET_NAME_SHORT[p]]))]),
+    ALL_PLANETS.map(p => [
+      p,
+      // Legacy node names (Ras / Dhanab, boundary names carried by verdicts and
+      // stored contracts) stay recognised after the display rename to Rahu/Ketu.
+      Array.from(
+        new Set([
+          p,
+          PLANET_NAME[p],
+          PLANET_NAME_SHORT[p],
+          ...Object.entries(LEGACY_NODE_NAMES)
+            .filter(([, planet]) => planet === p)
+            .map(([legacy]) => legacy),
+        ]),
+      ),
+    ]),
   ) as unknown as Record<Planet, readonly string[]>,
 );
 

@@ -12,8 +12,11 @@
  * (non-prose) fields: right before a Planet identifier leaves the server,
  * either in a callable's response or in a Firestore write. From that point on
  * — every new API payload and every new database record — the shadow nodes
- * are named exclusively by their classical Arabic/Urdu short forms, matching
- * the display form already used elsewhere (nomenclature.ts PLANET_NAME_SHORT).
+ * carry the wire names Ras / Dhanab. These are identifiers, not display
+ * names: since the owner's Rahu/Ketu display decision (Oracle Style Spec V1.1,
+ * Item 8) every surface shows them as Rahu / Ketu (nomenclature.ts
+ * displayPlanetName / PLANET_NAME_SHORT), and Ras / Dhanab are kept so stored
+ * readings and existing payloads keep resolving.
  *
  * Only the two shadow nodes are remapped. The other seven planets cross the
  * boundary under their existing names — this is a scoped rename, not a

@@ -36,8 +36,12 @@ export const PLANET_NAME: Readonly<Record<Planet, string>> = Object.freeze({
   // The lunar nodes — the Dragon's Head and Tail (al-Jawzahr). Shadow points
   // (Kawakib-e-Saaya), not bodies: the eclipse intersections of the Moon's
   // orbit with the ecliptic.
-  Rahu: 'Ras al-Tinnin',
-  Ketu: 'Dhanab al-Tinnin',
+  // Owner decision (Oracle Style Spec V1.1, Item 8): the nodes are shown to
+  // seekers as Rahu and Ketu. Ras / Dhanab (and the al-Tinnin forms) were the
+  // earlier display names; they remain in LEGACY_NODE_NAMES so readings
+  // already stored under them still resolve.
+  Rahu: 'Rahu',
+  Ketu: 'Ketu',
 });
 
 /** Short form for dense UI (chips, table cells) where the full node name is long. */
@@ -49,9 +53,26 @@ export const PLANET_NAME_SHORT: Readonly<Record<Planet, string>> = Object.freeze
   Jupiter: 'Mushtari',
   Venus: 'Zuhrah',
   Saturn: 'Zuhal',
-  Rahu: 'Ras',
-  Ketu: 'Dhanab',
+  Rahu: 'Rahu',
+  Ketu: 'Ketu',
 });
+
+/**
+ * The earlier display names of the lunar nodes, still present in the wire
+ * format (server boundary names) and in readings stored before the rename.
+ * Used only to recognise and re-display them, never to produce them.
+ */
+export const LEGACY_NODE_NAMES: Readonly<Record<string, 'Rahu' | 'Ketu'>> = Object.freeze({
+  Ras: 'Rahu',
+  'Ras al-Tinnin': 'Rahu',
+  Dhanab: 'Ketu',
+  'Dhanab al-Tinnin': 'Ketu',
+});
+
+/** Display form of a planet name: a legacy node name becomes Rahu / Ketu; anything else is unchanged. */
+export function displayPlanetName(name: string): string {
+  return LEGACY_NODE_NAMES[name] ?? name;
+}
 
 /** One-word archetype, used for narration tone. */
 export const PLANET_ARCHETYPE: Readonly<Record<Planet, string>> = Object.freeze({
