@@ -684,9 +684,10 @@ const ReadingDetailModal: React.FC<{
 
           {/* RKP Watch detail — the current engine. Reuses the same two cards
               the chat renders, so a reading reads identically whether it is
-              opened fresh or months later from History. The KP blocks below
-              stay for readings taken before the engine changed; they are
-              already absent on watch readings, which carry no moonSubLord. */}
+              opened fresh or months later from History. The retired KP-era
+              "Significators" block (Moon Sub-Lord, Day/Hora/Minute Lord, RP
+              Score) is intentionally not rendered; stored moonSubLord and
+              rulingPlanets data on old readings is left untouched. */}
           {reading.watch_oracle !== undefined && (
             <>
               <VerdictSeal
@@ -705,60 +706,6 @@ const ReadingDetailModal: React.FC<{
                 showFinding={false}
               />
             </>
-          )}
-
-          {/* Moon Sub-Lord + RPs */}
-          {v.moonSubLord !== undefined && (
-            <View style={[styles.section, { borderColor: colors.border }]}>
-              <Text style={[typography('caption'), { color: colors.textMuted, marginBottom: 10 }]}>
-                Significators
-              </Text>
-              <InfoRow
-                label="Moon Sub-Lord"
-                value={`${v.moonSubLord.planet} — House ${v.moonSubLord.occupiedHouse}`}
-                colors={colors}
-                typography={typography}
-              />
-              {v.rulingPlanets !== undefined && (
-                <>
-                  <InfoRow
-                    label="Day Lord"
-                    value={v.rulingPlanets.dayLord}
-                    colors={colors}
-                    typography={typography}
-                  />
-                  <InfoRow
-                    label="Hora Lord"
-                    value={v.rulingPlanets.horaLord}
-                    colors={colors}
-                    typography={typography}
-                  />
-                  <InfoRow
-                    label="Minute Lord"
-                    value={v.rulingPlanets.minuteLord}
-                    colors={colors}
-                    typography={typography}
-                  />
-                  <InfoRow
-                    label="RP Score"
-                    value={
-                      v.rulingPlanets.agreementScore >= 0
-                        ? `+${v.rulingPlanets.agreementScore}`
-                        : String(v.rulingPlanets.agreementScore)
-                    }
-                    colors={colors}
-                    typography={typography}
-                    valueColor={
-                      v.rulingPlanets.agreementScore > 0
-                        ? colors.positive
-                        : v.rulingPlanets.agreementScore < 0
-                          ? colors.negative
-                          : colors.textMuted
-                    }
-                  />
-                </>
-              )}
-            </View>
           )}
 
           {/* Timing */}
@@ -828,19 +775,6 @@ const ReadingDetailModal: React.FC<{
 /* -------------------------------------------------------------------------- */
 /*  Sub-components                                                            */
 /* -------------------------------------------------------------------------- */
-
-const InfoRow: React.FC<{
-  label: string;
-  value: string;
-  colors: ReturnType<typeof useColors>;
-  typography: ReturnType<typeof useTypography>;
-  valueColor?: string;
-}> = ({ label, value, colors, typography, valueColor }) => (
-  <View style={styles.infoRow}>
-    <Text style={[typography('caption'), { color: colors.textMuted, flex: 1 }]}>{label}</Text>
-    <Text style={[typography('label'), { color: valueColor ?? colors.text }]}>{value}</Text>
-  </View>
-);
 
 const ReasoningRow: React.FC<{
   step: ReasoningStep;
@@ -1102,12 +1036,6 @@ const styles = StyleSheet.create({
   confFill: {
     height: 6,
     borderRadius: 3,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 4,
   },
   reasoningRow: {
     flexDirection: 'row',
