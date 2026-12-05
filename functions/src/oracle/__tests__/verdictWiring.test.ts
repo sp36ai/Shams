@@ -55,6 +55,7 @@ async function compose(prose?: unknown) {
     verdict: verdictFor(),
     question: QUESTION,
     readingId: 'r-wire',
+    enforceWordRange: false,
     computedAt: new Date('2026-12-03T11:22:00Z'),
   });
   return { ...result, fetchMock };

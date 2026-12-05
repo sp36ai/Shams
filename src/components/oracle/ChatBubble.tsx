@@ -38,6 +38,7 @@ import type { WatchReading } from '../../firebase/watchOracle';
 import RkpWatchCard, { STATE_HEADLINE } from './RkpWatchCard';
 import RemedyProtocolCard from './RemedyProtocolCard';
 import SuggestedQuestionsRow from './SuggestedQuestionsRow';
+import { DEEPEN_CHIPS } from '../../data/oracleDeepenChips';
 import VerdictSeal from './VerdictSeal';
 import { Glyph, SealGlyph, useReadingText } from './readingDesign';
 import { directionalFocusFor } from '../../data/watchRemedyContext';
@@ -597,6 +598,16 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
             questions={reading.oracle.suggestedQuestions}
             onSelect={onSelectSuggestedQuestion}
           />
+          {reading.oracle.narration !== null && reading.oracle.narration !== undefined && (
+            <SuggestedQuestionsRow
+              questions={DEEPEN_CHIPS.map(c => c.label)}
+              onSelect={label =>
+                onSelectSuggestedQuestion(
+                  DEEPEN_CHIPS.find(c => c.label === label)?.question ?? label,
+                )
+              }
+            />
+          )}
         </View>
       )}
     </View>

@@ -32,6 +32,7 @@ import type { ReadingContract } from './readingContract';
 import type { QuestionType } from '../engine/kp/rules/houseMatrix';
 import type { ImbalancePattern, RkpOutcome, TimingPosture } from '../engine/rkp/diagnosis';
 import { toVerdictLabel, type VerdictLabel } from './verdictLabel';
+import { DEFAULT_DEPTH, type ReadingDepth } from './readingDepth';
 
 export interface NarrationContextRemedyStep {
   readonly name: string;
@@ -51,6 +52,8 @@ export interface NarrationContext {
   readonly question: string | null;
   /** The spec verdict word and strength, derived from the settled outcome. */
   readonly verdict: VerdictLabel;
+  /** How long the reading may run — Quick, Standard or Extended. */
+  readonly depth: ReadingDepth;
   readonly diagnosis: {
     readonly outcome: RkpOutcome;
     readonly primaryPattern: ImbalancePattern;
@@ -72,13 +75,18 @@ export interface NarrationContext {
 
 export function toNarrationContext(
   contract: ReadingContract,
-  extras: { readonly seekerName?: string; readonly motherName?: string } = {},
+  extras: {
+    readonly seekerName?: string;
+    readonly motherName?: string;
+    readonly depth?: ReadingDepth;
+  } = {},
 ): NarrationContext {
   return {
     seekerName: extras.seekerName ?? null,
     motherName: extras.motherName ?? null,
     question: contract.question.raw,
     verdict: toVerdictLabel(contract.diagnosis.outcome, contract.judgment.confidence),
+    depth: extras.depth ?? DEFAULT_DEPTH,
     diagnosis: {
       outcome: contract.diagnosis.outcome,
       primaryPattern: contract.diagnosis.primaryPattern,

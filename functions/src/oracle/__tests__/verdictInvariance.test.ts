@@ -79,6 +79,7 @@ async function composeWith(behaviour: ModelBehaviour) {
     verdict,
     question: QUESTION,
     readingId: 'r-invariance',
+    enforceWordRange: false,
     computedAt: new Date('2026-10-14T17:32:00Z'),
   });
   return { verdict, composition, contract };

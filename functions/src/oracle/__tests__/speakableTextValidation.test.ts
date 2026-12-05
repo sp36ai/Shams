@@ -275,6 +275,7 @@ describe('PHASE 5H-R — composeWatchOracleResponse: the TTS artifact check is w
       verdict: noneReversal.judgment,
       question: 'Should I close my failing business?',
       readingId: noneReversal.provenance.readingId,
+      enforceWordRange: false,
       computedAt: new Date('2026-08-15T00:00:00.000Z'),
     });
 
@@ -289,6 +290,7 @@ describe('PHASE 5H-R — composeWatchOracleResponse: the TTS artifact check is w
       verdict: noneReversal.judgment,
       question: 'Should I close my failing business?',
       readingId: noneReversal.provenance.readingId,
+      enforceWordRange: false,
       computedAt: new Date('2026-08-15T00:00:00.000Z'),
     });
 
@@ -313,6 +315,7 @@ describe('PHASE 5H-R — composeWatchOracleResponse: the TTS artifact check is w
       verdict: noneReversal.judgment,
       question: 'Should I close my failing business?',
       readingId: noneReversal.provenance.readingId,
+      enforceWordRange: false,
       computedAt: new Date('2026-08-15T00:00:00.000Z'),
     });
 
@@ -355,6 +358,7 @@ describe('PHASE 5H-R — composeWatchOracleResponse: the TTS artifact check is w
       verdict: possibleReversal.judgment,
       question: 'Will I get the job I interviewed for?',
       readingId: possibleReversal.provenance.readingId,
+      enforceWordRange: false,
       computedAt: new Date('2026-08-15T00:00:00.000Z'),
     });
 
@@ -376,6 +380,7 @@ describe('PHASE 5H-R — composeWatchOracleResponse: the TTS artifact check is w
       verdict: noneReversal.judgment,
       question: 'Should I close my failing business?',
       readingId: noneReversal.provenance.readingId,
+      enforceWordRange: false,
       computedAt: new Date('2026-08-15T00:00:00.000Z'),
     });
 
@@ -394,6 +399,7 @@ describe('PHASE 5H-R — composeWatchOracleResponse: the TTS artifact check is w
       verdict: noneReversal.judgment,
       question: 'Should I close my failing business?',
       readingId: noneReversal.provenance.readingId,
+      enforceWordRange: false,
       computedAt: new Date('2026-08-15T00:00:00.000Z'),
     });
 
@@ -415,6 +421,7 @@ describe('PHASE 5H-R — composeWatchOracleResponse: the TTS artifact check is w
       verdict: noneReversal.judgment,
       question: 'Should I close my failing business?',
       readingId: noneReversal.provenance.readingId,
+      enforceWordRange: false,
       computedAt: new Date('2026-08-15T00:00:00.000Z'),
     });
 
@@ -436,6 +443,7 @@ describe('PHASE 5H-R — composeWatchOracleResponse: the TTS artifact check is w
       verdict: noneReversal.judgment,
       question: 'Should I close my failing business?',
       readingId: noneReversal.provenance.readingId,
+      enforceWordRange: false,
       computedAt: new Date('2026-08-15T00:00:00.000Z'),
     });
 
@@ -453,6 +461,7 @@ describe('PHASE 5H-R — composeWatchOracleResponse: the TTS artifact check is w
       verdict: noneReversal.judgment,
       question: 'Should I close my failing business?',
       readingId: noneReversal.provenance.readingId,
+      enforceWordRange: false,
       computedAt: new Date('2026-08-15T00:00:00.000Z'),
     });
 

@@ -41,7 +41,7 @@
  * unchanged. Verify Cloud Functions redeploy.
  */
 
-import { agentShortName } from './agentNames';
+import { agentFirstMentionName } from './agentNames';
 import { ANTHROPIC_API_KEY } from '../config';
 import { logger } from '../utils/logger';
 import { WATCH_ORACLE_SYNTHESIS_PROMPT } from '../prompts/watchOracleSynthesisPrompt';
@@ -59,6 +59,14 @@ import { toNarrationContext, type NarrationContext } from './narrationContext';
 import { validateNarration } from './narrationValidator';
 import { buildDeterministicFallbackNarration } from './narrationFallback';
 import { toVerdictLabel, verdictWordInOpening, type VerdictLabel } from './verdictLabel';
+import {
+  DEFAULT_DEPTH,
+  DEPTH_WORDS,
+  withinRange,
+  wordCount,
+  type ReadingDepth,
+} from './readingDepth';
+import { selectGuidance, type SpiritualGuidance } from './spiritualGuidance';
 
 // Raised from 25s — Claude Opus 5 thinks by default, so synthesis is slower
 // than it was on the non-thinking Opus 4.1. askWatchOracle runs under
@@ -75,7 +83,7 @@ const SYNTHESIS_TIMEOUT_MS = 40_000;
  * it carries no judgment and a degraded reading is still Shams al-Asrār's.
  */
 export const ORACLE_BRAND_SEAL =
-  '✨ "These words are unveiled under the banner of Shams al-Asrār, by Astro Sarfaraz." ✨';
+  '✨ These words are unveiled under the banner of Shams al-Asrār, by Astro Sarfaraz. ✨';
 
 /**
  * The prose Claude is permitted to write. No remedy content appears here.
@@ -141,6 +149,14 @@ export interface WatchOracleComposition {
    * because readings stored before it existed do not carry it.
    */
   readonly verdictLabel?: VerdictLabel;
+  /** Depth the reading was composed at. Absent on readings stored before depths existed. */
+  readonly depth?: ReadingDepth;
+  /**
+   * The Divine Name chosen by code for this reading's problem type (spiritual
+   * guidance, spec §5), shown verbatim by the app. `verse` and `dua` stay null
+   * until the owner supplies a verified list. Null on a Quick reading.
+   */
+  readonly spiritualGuidance?: SpiritualGuidance | null;
   readonly diagnosis: {
     readonly outcome: string;
     readonly primaryPattern: string;
@@ -186,6 +202,15 @@ export interface CompositionInput {
   readonly question?: string;
   readonly seekerName?: string;
   readonly motherName?: string;
+  /** Quick, Standard (default) or Extended — see readingDepth.ts. */
+  readonly depth?: ReadingDepth;
+  /**
+   * Spec V1.1: both word bounds are binding — retry once, then stop and
+   * report (NarrationRangeError). On by default and never turned off in
+   * production; the switch exists so tests of unrelated behaviour (validation,
+   * wiring, prompt content) can use short fixtures without tripping it.
+   */
+  readonly enforceWordRange?: boolean;
   readonly traditions?: readonly Tradition[];
   /**
    * The reading document's id, assigned by the caller before this runs.
@@ -316,6 +341,8 @@ function buildUserPrompt(ctx: NarrationContext): string {
 ${questionBlock}VERDICT (settled — say this verdict word in your first two sentences)
   ${ctx.verdict.label} (${ctx.verdict.strength.toLowerCase()} strength)
 
+DEPTH: ${ctx.depth} — about ${DEPTH_WORDS[ctx.depth].min} to ${DEPTH_WORDS[ctx.depth].max} words across the three spoken fields (both limits apply; never pad to reach the minimum)
+
 RKP DIAGNOSIS (settled — explain, do not revise)
   Outcome:            ${diagnosis.outcome}
   Primary pattern:    ${diagnosis.primaryPattern}
@@ -323,7 +350,7 @@ RKP DIAGNOSIS (settled — explain, do not revise)
   Timing posture:     ${diagnosis.timingPosture}
   Timing window:      ${formatTiming(diagnosis.timing)}
   Confidence:         ${diagnosis.confidence.toFixed(2)}
-  Obstructing agent:  ${agentShortName(diagnosis.obstructingAgent) ?? 'none'}
+  Obstructing agent:  ${agentFirstMentionName(diagnosis.obstructingAgent) ?? 'none'}
   Target house:       ${diagnosis.targetHouse}
   Question type:      ${diagnosis.questionType}
 
@@ -428,9 +455,36 @@ export interface WatchOracleCompositionResult {
 }
 
 /**
+ * Thrown when the narration that would be shown (the model's draft after one
+ * retry, or the deterministic fallback) falls outside its tier's word range.
+ * Spec V1.1: both bounds are binding, so the composer stops and reports
+ * rather than returning an out-of-range reading. askWatchOracle turns this
+ * into a retryable error and refunds the quota slot.
+ */
+export class NarrationRangeError extends Error {
+  readonly depth: ReadingDepth;
+  readonly words: number;
+  readonly min: number;
+  readonly max: number;
+  constructor(depth: ReadingDepth, words: number) {
+    super(
+      `narration of ${words} words is outside the ${depth} range ` +
+        `${DEPTH_WORDS[depth].min}-${DEPTH_WORDS[depth].max}`,
+    );
+    this.name = 'NarrationRangeError';
+    this.depth = depth;
+    this.words = words;
+    this.min = DEPTH_WORDS[depth].min;
+    this.max = DEPTH_WORDS[depth].max;
+  }
+}
+
+/**
  * Run the full RKP → diagnosis → remedy → narration pipeline.
  *
- * Never throws for synthesis problems: the diagnosis and protocol are computed
+ * Never throws for synthesis problems (a failed or malformed synthesis still
+ * returns `narration: null`); the one deliberate exception is
+ * NarrationRangeError, below: the diagnosis and protocol are computed
  * deterministically before Claude is contacted, so a failed or malformed
  * synthesis returns a composition with `narration: null` and everything else
  * intact.
@@ -439,6 +493,8 @@ export async function composeWatchOracleResponse(
   input: CompositionInput,
 ): Promise<WatchOracleCompositionResult> {
   const { verdict, question, seekerName, motherName, traditions, readingId, computedAt } = input;
+  const depth: ReadingDepth = input.depth ?? DEFAULT_DEPTH;
+  const enforceRange = input.enforceWordRange !== false;
 
   // ── 1. Diagnosis (deterministic) ─────────────────────────────────────────
   const diagnosis = diagnose(verdict);
@@ -488,10 +544,35 @@ export async function composeWatchOracleResponse(
     diagnosis,
     protocol,
   });
-  const narrationContext = toNarrationContext(contract, { seekerName, motherName });
+  const narrationContext = toNarrationContext(contract, { seekerName, motherName, depth });
 
   // ── 3. Narration (best effort) ───────────────────────────────────────────
-  const drafted = await narrate(narrationContext);
+  let drafted = await narrate(narrationContext);
+
+  // Spec V1.1: both word bounds are binding. A draft that is otherwise valid
+  // but outside its range gets exactly one more attempt; the final range
+  // check after validation below decides whether to stop and report.
+  const passesValidation = (d: NarrationFields): boolean =>
+    validateNarration(contract, d).valid &&
+    validateNarration(contract, wrapAsAllNarrationFields(buildSpeakableText(d))).valid;
+  if (
+    enforceRange &&
+    drafted !== null &&
+    passesValidation(drafted) &&
+    !withinRange(depth, buildSpeakableText(drafted))
+  ) {
+    logger.warn('watch oracle narration outside its depth range — retrying once', {
+      readingId: contract.provenance.readingId,
+      depth,
+      words: wordCount(buildSpeakableText(drafted)),
+      min: DEPTH_WORDS[depth].min,
+      max: DEPTH_WORDS[depth].max,
+    });
+    const retry = await narrate(narrationContext);
+    if (retry !== null) {
+      drafted = retry;
+    }
+  }
 
   // ── PHASE 4: deterministic validation, independent of Claude ─────────────
   // Runs only when synthesis actually produced something — a null `drafted`
@@ -542,6 +623,24 @@ export async function composeWatchOracleResponse(
     }
   }
 
+  // Stop and report: whatever narration is about to be returned (the draft
+  // after its one retry, or the deterministic fallback) must fall inside its
+  // tier's range. The fallback is 55–92 words, so on Standard and Extended a
+  // reading that has to fall back stops here instead of shipping short.
+  if (enforceRange && narration !== null) {
+    const words = wordCount(buildSpeakableText(narration));
+    if (words < DEPTH_WORDS[depth].min || words > DEPTH_WORDS[depth].max) {
+      logger.error('watch oracle narration outside its depth range — stopping', {
+        readingId: contract.provenance.readingId,
+        depth,
+        words,
+        min: DEPTH_WORDS[depth].min,
+        max: DEPTH_WORDS[depth].max,
+      });
+      throw new NarrationRangeError(depth, words);
+    }
+  }
+
   // PHASE 5H-R: computed from whichever `narration` was actually decided
   // above — the validated draft, or the deterministic fallback (itself
   // built only from `contract` fields, so its own three-field join cannot
@@ -553,9 +652,17 @@ export async function composeWatchOracleResponse(
   const composition: WatchOracleComposition = Object.freeze({
     narration,
     speakableText,
-    brandSeal: ORACLE_BRAND_SEAL,
+    // Only an Extended reading carries the seal (spec V1.1 §12); Quick,
+    // Standard and follow-ups never do.
+    brandSeal: depth === 'EXTENDED' ? ORACLE_BRAND_SEAL : '',
     suggestedQuestions: selectSuggestedQuestions(diagnosis),
     verdictLabel: toVerdictLabel(diagnosis.outcome, verdict.confidence),
+    depth,
+    spiritualGuidance: selectGuidance(
+      depth,
+      contract.question.questionType,
+      toVerdictLabel(diagnosis.outcome, verdict.confidence).verdict,
+    ),
     ...base,
     contractFingerprint: computeContractFingerprint(contract),
   });
