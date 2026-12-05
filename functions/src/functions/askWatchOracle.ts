@@ -69,7 +69,7 @@ const { judgeWatchChart } =
   require('../engine/rkp/watchJudgment') as typeof import('../engine/rkp/watchJudgment');
 const { classifyQuestion } =
   require('../engine/kp/rules/questionKeywords') as typeof import('../engine/kp/rules/questionKeywords');
-const { composeWatchOracleResponse } =
+const { composeWatchOracleResponse, NarrationRangeError } =
   require('../oracle/responseComposer') as typeof import('../oracle/responseComposer');
 /* eslint-enable @typescript-eslint/no-var-requires */
 
@@ -300,6 +300,15 @@ export const askWatchOracle = onCall(
           oracleResponse = result.composition;
           readingContract = result.contract;
         } catch (err) {
+          // Spec V1.1: a reading outside its word range is stopped and
+          // reported, not shipped. Thrown inside the outer try, so the quota
+          // slot is refunded and the stage-tagged engine-failure log fires.
+          if (err instanceof NarrationRangeError) {
+            throw new HttpsError(
+              'unavailable',
+              'We could not complete your reading just now. You have not been charged. Please try again.',
+            );
+          }
           logger.warn('askWatchOracle: oracle composition failed', {
             ...(requestRef(requestId) !== undefined ? { ref: requestRef(requestId) } : {}),
             err: String(err),

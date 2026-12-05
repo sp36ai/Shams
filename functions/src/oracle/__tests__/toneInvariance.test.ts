@@ -63,6 +63,7 @@ async function baseContract(prose?: unknown): Promise<ReadingContract> {
     verdict: verdictFor(),
     question: QUESTION,
     readingId: 'r-tone',
+    enforceWordRange: false,
     computedAt: new Date('2026-12-03T11:22:00Z'),
   });
   return contract;
@@ -158,6 +159,7 @@ describe('gentler model prose still passes the narration validator', () => {
       verdict: verdictFor(),
       question: QUESTION,
       readingId: 'r-tone2',
+      enforceWordRange: false,
       computedAt: new Date('2026-12-03T11:22:00Z'),
     });
     if (composition.diagnosis.outcome === 'UNFAVOURABLE') {

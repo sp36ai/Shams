@@ -18,7 +18,14 @@ import { buildWatchChart } from '../../engine/rkp/watchChart';
 import { judgeWatchChart, type DisplayWatchVerdict } from '../../engine/rkp/watchJudgment';
 import { classifyQuestion } from '../../engine/kp/rules/questionKeywords';
 import { toBoundaryPlanetName } from '../../utils/planetBoundaryName';
-import { composeWatchOracleResponse, ORACLE_BRAND_SEAL } from '../responseComposer';
+import {
+  composeWatchOracleResponse,
+  NarrationRangeError,
+  ORACLE_BRAND_SEAL,
+  buildSpeakableText,
+  type NarrationFields,
+} from '../responseComposer';
+import { buildDeterministicFallbackNarration } from '../narrationFallback';
 import { agentFirstMentionName } from '../agentNames';
 import { DEPTH_WORDS, withinCeiling, withinRange, wordCount } from '../readingDepth';
 import { DIVINE_NAMES, VERIFIED_DUAS, VERIFIED_VERSES, selectGuidance } from '../spiritualGuidance';
@@ -168,5 +175,86 @@ describe('planet gloss and voice', () => {
     expect(ORACLE_DISCUSSION_PROMPT).toMatch(/gentle line inviting/i);
     expect(ORACLE_DISCUSSION_PROMPT).toMatch(/no signature/i);
     expect(ORACLE_DISCUSSION_PROMPT).toMatch(/Do not change the verdict/);
+  });
+});
+
+describe('word range: retry once, then stop and report', () => {
+  // Validated text is the engine-grounded fallback; repeating its interpretation
+  // lengthens a reading without adding any claim.
+  async function baseline() {
+    const first = await compose('STANDARD');
+    return buildDeterministicFallbackNarration(first.contract);
+  }
+  function padTo(n: NarrationFields, copies: number): NarrationFields {
+    return { ...n, interpretation: Array(copies).fill(n.interpretation).join(' ') };
+  }
+  function reply(n: NarrationFields) {
+    return Promise.resolve(
+      new Response(
+        JSON.stringify({
+          content: [{ type: 'text', text: JSON.stringify(n) }],
+          stop_reason: 'end',
+        }),
+        { status: 200 },
+      ),
+    );
+  }
+  function compose2(fetchMock: unknown, depth: 'STANDARD' | 'QUICK' = 'STANDARD') {
+    vi.stubGlobal('fetch', fetchMock);
+    return composeWatchOracleResponse({
+      verdict: verdictFor(),
+      question: QUESTION,
+      readingId: 'r-range',
+      computedAt: new Date('2026-12-03T11:22:00Z'),
+      depth,
+    });
+  }
+
+  it('returns an in-range draft on the first attempt without retrying', async () => {
+    const base = await baseline();
+    let long = padTo(base, 1);
+    for (let c = 2; wordCount(buildSpeakableText(long)) < 260 && c < 20; c++) {
+      long = padTo(base, c);
+    }
+    const fetchMock = vi.fn(() => reply(long));
+    const out = await compose2(fetchMock);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(wordCount(out.composition.speakableText ?? '')).toBeGreaterThanOrEqual(250);
+  });
+
+  it('retries once when the first draft is out of range and uses the second', async () => {
+    const base = await baseline();
+    let long = padTo(base, 1);
+    for (let c = 2; wordCount(buildSpeakableText(long)) < 260 && c < 20; c++) {
+      long = padTo(base, c);
+    }
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(() => reply(base))
+      .mockImplementation(() => reply(long));
+    const out = await compose2(fetchMock);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(wordCount(out.composition.speakableText ?? '')).toBeGreaterThanOrEqual(250);
+  });
+
+  it('stops and reports when the retry is still out of range', async () => {
+    const base = await baseline();
+    const fetchMock = vi.fn(() => reply(base));
+    await expect(compose2(fetchMock)).rejects.toBeInstanceOf(NarrationRangeError);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops and reports when the model draft fails validation and the fallback is too short', async () => {
+    const bad: NarrationFields = {
+      ...(await baseline()),
+      rkp_finding: 'Jupiter guarantees a job in 3 days.',
+    };
+    const fetchMock = vi.fn(() => reply(bad));
+    await expect(compose2(fetchMock)).rejects.toBeInstanceOf(NarrationRangeError);
+  });
+
+  it('does not stop when synthesis itself produced nothing', async () => {
+    const out = await compose('STANDARD');
+    expect(out.composition.narration).toBeNull();
   });
 });
