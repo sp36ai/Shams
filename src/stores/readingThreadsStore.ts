@@ -74,6 +74,8 @@ export interface ReadingMessage {
   /** On a 'discussion' message: the oracle closed this Reading's
    *  conversation with it (owner decision 2026-10-11). */
   closesDiscussion?: boolean;
+  /** On a 'discussion' message, coins mode only: what this reply cost, in millicoins. */
+  coinsChargedMilli?: number;
   /** Present on a 'failed' message — shown next to the retry control. */
   errorMessage?: string;
   /**

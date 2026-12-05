@@ -52,6 +52,12 @@ interface VerdictSealProps {
   verdict: DisplayWatchVerdict;
   diagnosis?: WatchOracleComposition['diagnosis'] | null;
   /**
+   * The server's verdict badge (Yes / Delayed Yes / Mixed / No). Shown as the
+   * headline when the reading carries one; readings cast before it existed
+   * keep the watch-state headline.
+   */
+  verdictLabel?: string | null;
+  /**
    * Play the three-phase reveal (sealed → turning → unveiled). Only for a
    * verdict that has just arrived: a Reading opened later shows its seal
    * already open. Reduce Motion turns the whole reveal into one short fade.
@@ -67,7 +73,12 @@ const REDUCED_FADE_MS = 200;
 
 const SEAL_SIZE = 116;
 
-const VerdictSeal: React.FC<VerdictSealProps> = ({ verdict, diagnosis, reveal = false }) => {
+const VerdictSeal: React.FC<VerdictSealProps> = ({
+  verdict,
+  diagnosis,
+  verdictLabel,
+  reveal = false,
+}) => {
   const colors = useColors();
   const text = useReadingText();
 
@@ -78,7 +89,10 @@ const VerdictSeal: React.FC<VerdictSealProps> = ({ verdict, diagnosis, reveal = 
     muted: colors.textMuted,
   };
   const stateColor = tone[STATE_TONE[verdict.state]] ?? colors.textMuted;
-  const headline = STATE_HEADLINE[verdict.state] ?? 'This reading could not be described';
+  const headline =
+    typeof verdictLabel === 'string' && verdictLabel.length > 0
+      ? verdictLabel
+      : (STATE_HEADLINE[verdict.state] ?? 'This reading could not be described');
   const subline = verdictSubline(verdict, diagnosis);
   const pips = pipsForConfidence(verdict.confidence);
   const confidenceWords =

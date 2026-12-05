@@ -29,8 +29,8 @@ export const STATE_HEADLINE: Readonly<Record<WatchState, string>> = Object.freez
   FULFILLED: 'The matter completes',
   MOVING: 'The matter is moving',
   DELAYED: 'It stands, but slowly',
-  BLOCKED: 'The way is closed',
-  REVERSING: 'Expect it to turn back',
+  BLOCKED: 'This door is not opening now',
+  REVERSING: 'Expect some turning back along the way',
   UNFORMED: 'The chart has not settled',
 });
 

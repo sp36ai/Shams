@@ -148,7 +148,8 @@ export const ur: StringTable = {
     voiceInputTag: 'آواز',
     startRecording: 'آواز سے سوال شروع کریں',
     stopRecording: 'ریکارڈنگ روکیں',
-    readingChart: 'چارٹ پڑھا جا رہا ہے…',
+    readingChart: 'اوریکل آسمان پڑھ رہا ہے…',
+    followUpCost: 'اس سوال پر {{cost}} سکے لگے۔',
     retry: 'دوبارہ کوشش کریں',
     failedGeneric: 'اس لمحے کی مہر نہیں کھلی۔ دوبارہ کوشش کریں۔',
     outOfScope:

@@ -31,6 +31,7 @@
 import type { ReadingContract } from './readingContract';
 import type { QuestionType } from '../engine/kp/rules/houseMatrix';
 import type { ImbalancePattern, RkpOutcome, TimingPosture } from '../engine/rkp/diagnosis';
+import { toVerdictLabel, type VerdictLabel } from './verdictLabel';
 
 export interface NarrationContextRemedyStep {
   readonly name: string;
@@ -48,6 +49,8 @@ export interface NarrationContext {
    *  (buildUserPrompt calling sanitizeQuestion) — not here, so this stays a
    *  faithful, unmodified copy of what the contract itself recorded. */
   readonly question: string | null;
+  /** The spec verdict word and strength, derived from the settled outcome. */
+  readonly verdict: VerdictLabel;
   readonly diagnosis: {
     readonly outcome: RkpOutcome;
     readonly primaryPattern: ImbalancePattern;
@@ -75,6 +78,7 @@ export function toNarrationContext(
     seekerName: extras.seekerName ?? null,
     motherName: extras.motherName ?? null,
     question: contract.question.raw,
+    verdict: toVerdictLabel(contract.diagnosis.outcome, contract.judgment.confidence),
     diagnosis: {
       outcome: contract.diagnosis.outcome,
       primaryPattern: contract.diagnosis.primaryPattern,
