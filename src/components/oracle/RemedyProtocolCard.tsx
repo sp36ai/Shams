@@ -355,34 +355,39 @@ const RemedyProtocolCard: React.FC<RemedyProtocolCardProps> = ({
       )}
 
       {/* ── Spiritual guidance — Divine Name chosen by code, shown verbatim ─ */}
-      {composition.spiritualGuidance?.divineName != null && (
-        <View
-          style={[styles.why, flush ? styles.flushInset : null, { borderColor: colors.goldBright + '25' }]}
-          testID="divine-name"
-        >
-          <Text style={[typography('caption'), { color: colors.goldBright, fontWeight: '600' }]}>
-            {`${composition.spiritualGuidance.divineName.transliteration}  ${composition.spiritualGuidance.divineName.arabic}`}
-          </Text>
-          <Text style={[typography('caption'), { color: colors.textMuted }]}>
-            {composition.spiritualGuidance.divineName.meaning}
-          </Text>
-          {[composition.spiritualGuidance.verse, composition.spiritualGuidance.dua].map(q =>
-            q == null ? null : (
-              <View key={q.id} style={{ marginTop: 8 }} testID={`quotation-${q.id}`}>
-                <Text style={[typography('body'), { color: colors.text, textAlign: 'right' }]}>
-                  {q.arabic}
-                </Text>
-                <Text style={[typography('caption'), { color: colors.textMuted, marginTop: 4 }]}>
-                  {q.translation}
-                </Text>
-                <Text style={[typography('caption'), { color: colors.textFaint, marginTop: 2 }]}>
-                  {`${q.reference} · ${q.translatorOrEdition}`}
-                </Text>
-              </View>
-            ),
-          )}
-        </View>
-      )}
+      {composition.spiritualGuidance?.divineName !== null &&
+        composition.spiritualGuidance?.divineName !== undefined && (
+          <View
+            style={[
+              styles.why,
+              flush ? styles.flushInset : null,
+              { borderColor: colors.goldBright + '25' },
+            ]}
+            testID="divine-name"
+          >
+            <Text style={[typography('caption'), { color: colors.goldBright, fontWeight: '600' }]}>
+              {`${composition.spiritualGuidance.divineName.transliteration}  ${composition.spiritualGuidance.divineName.arabic}`}
+            </Text>
+            <Text style={[typography('caption'), { color: colors.textMuted }]}>
+              {composition.spiritualGuidance.divineName.meaning}
+            </Text>
+            {[composition.spiritualGuidance.verse, composition.spiritualGuidance.dua].map(q =>
+              q === null || q === undefined ? null : (
+                <View key={q.id} style={{ marginTop: 8 }} testID={`quotation-${q.id}`}>
+                  <Text style={[typography('body'), { color: colors.text, textAlign: 'right' }]}>
+                    {q.arabic}
+                  </Text>
+                  <Text style={[typography('caption'), { color: colors.textMuted, marginTop: 4 }]}>
+                    {q.translation}
+                  </Text>
+                  <Text style={[typography('caption'), { color: colors.textFaint, marginTop: 2 }]}>
+                    {`${q.reference} · ${q.translatorOrEdition}`}
+                  </Text>
+                </View>
+              ),
+            )}
+          </View>
+        )}
 
       {/* ── Brand seal — fixed text; empty on a Quick reading, so hidden ──── */}
       {typeof composition.brandSeal === 'string' && composition.brandSeal !== '' && (

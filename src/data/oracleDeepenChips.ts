@@ -11,8 +11,24 @@ export interface DeepenChip {
 }
 
 export const DEEPEN_CHIPS: readonly DeepenChip[] = Object.freeze([
-  { id: 'timing', label: 'Explore timing', question: 'Can you explore the timing of this in more detail?' },
-  { id: 'unveiling', label: 'Deeper unveiling', question: 'Can you take me deeper into what the chart shows here?' },
-  { id: 'obstacles', label: 'Hidden obstacles', question: 'What hidden obstacles does the chart show in this matter?' },
-  { id: 'spiritual', label: 'Spiritual guidance', question: 'What spiritual guidance goes with this reading?' },
+  {
+    id: 'timing',
+    label: 'Explore timing',
+    question: 'Can you explore the timing of this in more detail?',
+  },
+  {
+    id: 'unveiling',
+    label: 'Deeper unveiling',
+    question: 'Can you take me deeper into what the chart shows here?',
+  },
+  {
+    id: 'obstacles',
+    label: 'Hidden obstacles',
+    question: 'What hidden obstacles does the chart show in this matter?',
+  },
+  {
+    id: 'spiritual',
+    label: 'Spiritual guidance',
+    question: 'What spiritual guidance goes with this reading?',
+  },
 ]);
