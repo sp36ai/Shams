@@ -22,6 +22,7 @@
  */
 
 import React from 'react';
+import { modernizeNodeNames } from '@astrology/rkp/nomenclature';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '@theme/ThemeProvider';
@@ -223,10 +224,10 @@ const RemedyProtocolCard: React.FC<RemedyProtocolCardProps> = ({
             </View>
           )}
           <Text style={[typography('body'), styles.prose, { color: colors.text, lineHeight: 22 }]}>
-            {narration.rkp_finding}
+            {modernizeNodeNames(narration.rkp_finding)}
           </Text>
           <Text style={[typography('body'), styles.prose, { color: colors.text, lineHeight: 22 }]}>
-            {narration.interpretation}
+            {modernizeNodeNames(narration.interpretation)}
           </Text>
           <Text
             style={[
@@ -235,7 +236,7 @@ const RemedyProtocolCard: React.FC<RemedyProtocolCardProps> = ({
               { color: colors.textMuted, lineHeight: 21 },
             ]}
           >
-            {narration.recommended_approach}
+            {modernizeNodeNames(narration.recommended_approach)}
           </Text>
         </View>
       )}
@@ -336,7 +337,7 @@ const RemedyProtocolCard: React.FC<RemedyProtocolCardProps> = ({
             </Text>
           )}
           <Text style={[typography('caption'), { color: colors.textMuted, lineHeight: 20 }]}>
-            {narration.why_this_remedy}
+            {modernizeNodeNames(narration.why_this_remedy)}
           </Text>
         </View>
       )}
@@ -350,7 +351,7 @@ const RemedyProtocolCard: React.FC<RemedyProtocolCardProps> = ({
             { color: colors.textFaint },
           ]}
         >
-          {narration.signature}
+          {modernizeNodeNames(narration.signature)}
         </Text>
       )}
 

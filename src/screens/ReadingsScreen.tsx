@@ -23,6 +23,7 @@
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
+import { modernizeNodeNames } from '@astrology/rkp/nomenclature';
 import {
   Alert,
   FlatList,
@@ -677,7 +678,7 @@ const ReadingDetailModal: React.FC<{
                 Verdict
               </Text>
               <Text style={[typography('body'), { color: colors.text, lineHeight: 24 }]}>
-                {narration}
+                {modernizeNodeNames(narration)}
               </Text>
             </View>
           )}
@@ -794,7 +795,7 @@ const ReasoningRow: React.FC<{
         </View>
       )}
       <Text style={[typography('caption'), { color: colors.textMuted, flex: 1 }]} numberOfLines={3}>
-        {step.description}
+        {modernizeNodeNames(step.description)}
       </Text>
     </View>
   );

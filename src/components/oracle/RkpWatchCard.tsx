@@ -21,6 +21,7 @@ import {
   PLANET_NAME,
   displayPlanetName,
   gharLabel,
+  modernizeNodeNames,
 } from '@astrology/rkp/nomenclature';
 import type { DisplayWatchVerdict, WatchState } from '@astrology/rkp/watchJudgment';
 import type { DirectionalFocus } from '../../data/watchRemedyContext';
@@ -275,7 +276,7 @@ const RkpWatchCard: React.FC<RkpWatchCardProps> = ({
       ? verdict.confidence.replace('_', ' ').toLowerCase()
       : 'unrecorded';
   const houseMeta = HOUSE_META[verdict.targetHouse];
-  const factors = Array.isArray(verdict.factors) ? verdict.factors : [];
+  const factors = Array.isArray(verdict.factors) ? verdict.factors.map(modernizeNodeNames) : [];
   const headline = STATE_HEADLINE[verdict.state] ?? 'This reading could not be described';
 
   return (

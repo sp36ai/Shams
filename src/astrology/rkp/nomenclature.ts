@@ -69,6 +69,19 @@ export const LEGACY_NODE_NAMES: Readonly<Record<string, 'Rahu' | 'Ketu'>> = Obje
   'Dhanab al-Tinnin': 'Ketu',
 });
 
+/**
+ * Re-displays the earlier node names inside free text (narration, factor
+ * lines) stored before the Rahu/Ketu display decision: "Ras al-Tinnin" and
+ * "Ras" become Rahu, "Dhanab al-Tinnin" and "Dhanab" become Ketu. Display
+ * only — the stored text, the reading contract and its fingerprint are never
+ * rewritten. Case-sensitive and whole-word, so unrelated words are untouched.
+ */
+export function modernizeNodeNames(text: string): string {
+  return text.replace(/\b(Ras|Dhanab)(?: al-Tinnin)?\b/g, (_m, node: string) =>
+    node === 'Ras' ? 'Rahu' : 'Ketu',
+  );
+}
+
 /** Display form of a planet name: a legacy node name becomes Rahu / Ketu; anything else is unchanged. */
 export function displayPlanetName(name: string): string {
   return LEGACY_NODE_NAMES[name] ?? name;

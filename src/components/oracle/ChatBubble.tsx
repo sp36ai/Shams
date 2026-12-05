@@ -16,6 +16,7 @@
  */
 
 import React, { useEffect, useRef } from 'react';
+import { modernizeNodeNames } from '@astrology/rkp/nomenclature';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -63,7 +64,7 @@ import type { SpeakingStatus } from '@hooks/useTextToSpeech';
 export function speakableTextFor(reading: WatchReading): string {
   const speakableText = reading.oracle?.speakableText;
   if (speakableText !== null && speakableText !== undefined) {
-    return speakableText;
+    return modernizeNodeNames(speakableText);
   }
   return STATE_HEADLINE[reading.verdict.state];
 }

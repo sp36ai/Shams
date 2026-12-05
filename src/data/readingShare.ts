@@ -13,6 +13,7 @@
  */
 
 import type { ReadingThread } from '@stores/readingThreadsStore';
+import { modernizeNodeNames } from '@astrology/rkp/nomenclature';
 import type { WatchReading } from '../firebase/watchOracle';
 
 const RULE = '─────────────────────';
@@ -58,11 +59,11 @@ export function buildShareText(thread: ReadingThread, appName = 'SHAMS AL-ASRĀR
   lines.push('', RULE, '', 'THE QUESTION', '', thread.question);
 
   if (narration !== null) {
-    lines.push('', RULE, '', 'THE READING', '', narration.rkp_finding);
-    lines.push('', RULE, '', 'THE INDICATION', '', narration.interpretation);
-    lines.push('', RULE, '', 'GUIDANCE', '', narration.recommended_approach);
+    lines.push('', RULE, '', 'THE READING', '', modernizeNodeNames(narration.rkp_finding));
+    lines.push('', RULE, '', 'THE INDICATION', '', modernizeNodeNames(narration.interpretation));
+    lines.push('', RULE, '', 'GUIDANCE', '', modernizeNodeNames(narration.recommended_approach));
     if (narration.signature.length > 0) {
-      lines.push('', narration.signature);
+      lines.push('', modernizeNodeNames(narration.signature));
     }
   }
 
